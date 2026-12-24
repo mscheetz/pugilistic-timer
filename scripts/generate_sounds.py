@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Synthesises the two audio cues used by Pugilistic Timer.
 
-No third-party packages are required. The generated WAV files are checked in at
-app/src/main/res/raw so a normal Gradle build does not need Python.
+No third-party packages are required. The generated WAV files are checked in
+for both platforms so normal Android and Xcode builds do not need Python:
+
+  Android: app/src/main/res/raw/            (bell.wav, clapper.wav)
+  iPhone:  ios/PugilisticTimer/Resources/Sounds/
+           (bell.wav, clapper.wav, plus silence.wav used to keep the iOS
+            AVAudioSession alive between cues in the background)
 
   bell.wav    - one metallic ring-bell strike (strikes are layered by the app)
   clapper.wav - one wooden clapper strike (two are played by the app)
@@ -19,7 +24,9 @@ import wave
 from pathlib import Path
 
 SAMPLE_RATE = 44_100
-OUTPUT_DIR = Path(__file__).resolve().parent.parent / "app" / "src" / "main" / "res" / "raw"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+OUTPUT_DIR = PROJECT_ROOT / "app" / "src" / "main" / "res" / "raw"
+IOS_OUTPUT_DIR = PROJECT_ROOT / "ios" / "PugilisticTimer" / "Resources" / "Sounds"
 
 
 def _fade(samples: list[float], fade_in_s: float, fade_out_s: float) -> None:
@@ -136,10 +143,15 @@ def make_clapper() -> list[float]:
 def main() -> None:
     bell = make_bell()
     clapper = make_clapper()
-    _write_wave(OUTPUT_DIR / "bell.wav", bell)
-    _write_wave(OUTPUT_DIR / "clapper.wav", clapper)
-    print(f"Wrote {OUTPUT_DIR / 'bell.wav'} ({len(bell) / SAMPLE_RATE:.2f}s)")
-    print(f"Wrote {OUTPUT_DIR / 'clapper.wav'} ({len(clapper) / SAMPLE_RATE:.2f}s)")
+    silence = [0.0] * SAMPLE_RATE  # one second of PCM silence for the iOS audio keeper
+
+    for output_dir in (OUTPUT_DIR, IOS_OUTPUT_DIR):
+        _write_wave(output_dir / "bell.wav", bell)
+        _write_wave(output_dir / "clapper.wav", clapper)
+        print(f"Wrote {output_dir / 'bell.wav'} ({len(bell) / SAMPLE_RATE:.2f}s)")
+        print(f"Wrote {output_dir / 'clapper.wav'} ({len(clapper) / SAMPLE_RATE:.2f}s)")
+    _write_wave(IOS_OUTPUT_DIR / "silence.wav", silence)
+    print(f"Wrote {IOS_OUTPUT_DIR / 'silence.wav'} ({len(silence) / SAMPLE_RATE:.2f}s)")
 
 
 if __name__ == "__main__":

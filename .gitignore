@@ -11,3 +11,11 @@ app/build/
 *.jks
 *.keystore
 /keystore.properties
+
+# Xcode / SwiftPM
+ios/.build/
+ios/.swiftpm/
+ios/build/
+ios/DerivedData/
+**/xcuserdata/
+*.xcuserstate

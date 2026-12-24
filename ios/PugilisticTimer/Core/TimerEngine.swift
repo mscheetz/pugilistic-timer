@@ -1,0 +1,304 @@
+import Foundation
+
+/// The phase of a workout.
+public enum TimerPhase: String, Sendable {
+    case idle
+    case countdown
+    case round
+    case rest
+    case finished
+}
+
+/// Everything that defines a workout. Values are sanitised by `sanitized()`
+/// before use, so bad data can never create a zero-length round or a warning
+/// that fires at the opening bell.
+public struct WorkoutConfig: Equatable, Sendable {
+    public var roundSeconds: Int
+    public var warningSeconds: Int
+    public var countdownSeconds: Int
+    public var rounds: Int
+    public var breakSeconds: Int
+
+    public init(
+        roundSeconds: Int = WorkoutConfig.defaultRoundSeconds,
+        warningSeconds: Int = WorkoutConfig.defaultWarningSeconds,
+        countdownSeconds: Int = WorkoutConfig.defaultCountdownSeconds,
+        rounds: Int = WorkoutConfig.defaultRounds,
+        breakSeconds: Int = WorkoutConfig.defaultBreakSeconds
+    ) {
+        self.roundSeconds = roundSeconds
+        self.warningSeconds = warningSeconds
+        self.countdownSeconds = countdownSeconds
+        self.rounds = rounds
+        self.breakSeconds = breakSeconds
+    }
+
+    public func sanitized() -> WorkoutConfig {
+        let safeRound = min(max(roundSeconds, WorkoutConfig.minRoundSeconds), WorkoutConfig.maxRoundSeconds)
+        let maxWarning = max(safeRound - WorkoutConfig.minWarningGapSeconds, 0)
+        return WorkoutConfig(
+            roundSeconds: safeRound,
+            warningSeconds: min(max(warningSeconds, 0), maxWarning),
+            countdownSeconds: min(max(countdownSeconds, 0), WorkoutConfig.maxCountdownSeconds),
+            rounds: min(max(rounds, 1), WorkoutConfig.maxRounds),
+            breakSeconds: min(max(breakSeconds, 0), WorkoutConfig.maxBreakSeconds)
+        )
+    }
+
+    public static let defaultRoundSeconds = 180
+    public static let defaultWarningSeconds = 10
+    public static let defaultCountdownSeconds = 10
+    public static let defaultRounds = 5
+    public static let defaultBreakSeconds = 60
+
+    public static let minRoundSeconds = 15
+    public static let maxRoundSeconds = 30 * 60
+    /// The clapper must have at least this much separation from the opening bell.
+    public static let minWarningGapSeconds = 5
+    public static let maxCountdownSeconds = 60
+    public static let maxRounds = 30
+    public static let maxBreakSeconds = 10 * 60
+}
+
+/// Immutable view of the timer at one instant.
+public struct TimerSnapshot: Equatable, Sendable {
+    public var phase: TimerPhase
+    /// 0 before round one; otherwise the current (or most recently completed)
+    /// round, 1-based.
+    public var round: Int
+    public var remainingMillis: Int64
+    public var phaseDurationMillis: Int64
+    public var isPaused: Bool
+    public var config: WorkoutConfig
+
+    public init(
+        phase: TimerPhase = .idle,
+        round: Int = 0,
+        remainingMillis: Int64 = Int64(WorkoutConfig.defaultRoundSeconds) * 1000,
+        phaseDurationMillis: Int64 = Int64(WorkoutConfig.defaultRoundSeconds) * 1000,
+        isPaused: Bool = false,
+        config: WorkoutConfig = WorkoutConfig()
+    ) {
+        self.phase = phase
+        self.round = round
+        self.remainingMillis = remainingMillis
+        self.phaseDurationMillis = phaseDurationMillis
+        self.isPaused = isPaused
+        self.config = config
+    }
+
+    public var isActive: Bool {
+        phase == .countdown || phase == .round || phase == .rest
+    }
+
+    public var isRunning: Bool {
+        isActive && !isPaused
+    }
+
+    public var totalRounds: Int {
+        config.rounds
+    }
+
+    /// Fraction of the current phase still remaining, clamped to 0...1.
+    public var remainingFraction: Double {
+        guard phaseDurationMillis > 0 else { return 0 }
+        return min(max(Double(remainingMillis) / Double(phaseDurationMillis), 0), 1)
+    }
+}
+
+/// Sounds the engine asks the platform layer to play.
+public enum SoundCue: Equatable, Sendable {
+    case bell(strikes: Int)
+    case clapper(strikes: Int)
+    case silence
+}
+
+/// Pure, clock-agnostic workout state machine.
+///
+/// Callers pass monotonic timestamps in milliseconds (`ProcessInfo.systemUptime`
+/// on iOS). The timer computes remaining time from phase deadlines rather than
+/// decrementing a counter, so delayed ticks never cause the workout to drift.
+/// Overshoot across phase boundaries is carried into the next phase, which
+/// also makes the class fully deterministic in unit tests.
+public final class WorkoutTimer {
+    public private(set) var snapshot: TimerSnapshot
+
+    private var phaseEndsAtMillis: Int64 = 0
+    private var warningFired = false
+    private let onCue: (SoundCue) -> Void
+
+    public init(
+        initialConfig: WorkoutConfig = WorkoutConfig(),
+        onCue: @escaping (SoundCue) -> Void = { _ in }
+    ) {
+        self.onCue = onCue
+        self.snapshot = WorkoutTimer.idleSnapshot(initialConfig.sanitized())
+    }
+
+    public func start(config: WorkoutConfig, now: Int64) {
+        guard !snapshot.isActive else { return }
+
+        let safe = config.sanitized()
+        phaseEndsAtMillis = 0
+        warningFired = false
+        snapshot = WorkoutTimer.idleSnapshot(safe)
+
+        if safe.countdownSeconds > 0 {
+            enterPhase(
+                phase: .countdown,
+                round: 0,
+                durationMillis: Int64(safe.countdownSeconds) * 1000,
+                startsAtMillis: now
+            )
+        } else {
+            beginRound(1, startsAtMillis: now)
+        }
+    }
+
+    /// Advances the timer to `now`. Safe to call at any frequency; a no-op
+    /// while idle, paused, or finished.
+    public func tick(now: Int64) {
+        var transitions = 0
+        while snapshot.isActive && !snapshot.isPaused && transitions < WorkoutTimer.maxTransitionsPerTick {
+            transitions += 1
+
+            if now < phaseEndsAtMillis {
+                let remaining = phaseEndsAtMillis - now
+                if remaining != snapshot.remainingMillis {
+                    snapshot.remainingMillis = remaining
+                }
+                maybeFireWarning(remainingMillis: remaining)
+                return
+            }
+
+            // The phase boundary happened at phaseEndsAtMillis. Any overshoot
+            // is carried into the next phase by starting it at the boundary.
+            let boundaryMillis = phaseEndsAtMillis
+            switch snapshot.phase {
+            case .countdown:
+                beginRound(1, startsAtMillis: boundaryMillis)
+
+            case .rest:
+                beginRound(snapshot.round + 1, startsAtMillis: boundaryMillis)
+
+            case .round:
+                if snapshot.round >= snapshot.config.rounds {
+                    finishWorkout()
+                    return
+                }
+                onCue(.bell(strikes: 3))
+                let breakSeconds = snapshot.config.breakSeconds
+                if breakSeconds > 0 {
+                    enterPhase(
+                        phase: .rest,
+                        round: snapshot.round,
+                        durationMillis: Int64(breakSeconds) * 1000,
+                        startsAtMillis: boundaryMillis
+                    )
+                } else {
+                    beginRound(snapshot.round + 1, startsAtMillis: boundaryMillis)
+                }
+
+            default:
+                return
+            }
+        }
+    }
+
+    /// Freezes the countdown, round, or rest. Remaining time is preserved.
+    public func pause(now: Int64) {
+        guard snapshot.isActive, !snapshot.isPaused else { return }
+
+        // Catch up first so tapping pause exactly on a boundary lands in the
+        // phase the athlete actually sees/hears.
+        tick(now: now)
+        guard snapshot.isActive, !snapshot.isPaused else { return }
+
+        let remaining = max(phaseEndsAtMillis - now, 0)
+        phaseEndsAtMillis = now + remaining
+        snapshot.isPaused = true
+        snapshot.remainingMillis = remaining
+    }
+
+    /// Continues from the exact remaining time captured by `pause`.
+    public func resume(now: Int64) {
+        guard snapshot.isActive, snapshot.isPaused else { return }
+
+        phaseEndsAtMillis = now + snapshot.remainingMillis
+        snapshot.isPaused = false
+    }
+
+    /// Stops the workout and returns to idle. When `config` is omitted the last
+    /// used configuration is kept so the UI still has a sensible summary.
+    public func reset(config: WorkoutConfig? = nil) {
+        let shouldSilence = snapshot.phase != .idle
+        let nextConfig = (config ?? snapshot.config).sanitized()
+        phaseEndsAtMillis = 0
+        warningFired = false
+        snapshot = WorkoutTimer.idleSnapshot(nextConfig)
+        if shouldSilence { onCue(.silence) }
+    }
+
+    /// Keeps the idle preview in sync with settings while no workout is active.
+    public func updateIdleConfig(_ config: WorkoutConfig) {
+        guard snapshot.phase == .idle else { return }
+        snapshot = WorkoutTimer.idleSnapshot(config.sanitized())
+    }
+
+    private func enterPhase(
+        phase: TimerPhase,
+        round: Int,
+        durationMillis: Int64,
+        startsAtMillis: Int64
+    ) {
+        phaseEndsAtMillis = startsAtMillis + durationMillis
+        warningFired = false
+        snapshot.phase = phase
+        snapshot.round = round
+        snapshot.remainingMillis = durationMillis
+        snapshot.phaseDurationMillis = durationMillis
+        snapshot.isPaused = false
+    }
+
+    private func beginRound(_ round: Int, startsAtMillis: Int64) {
+        enterPhase(
+            phase: .round,
+            round: round,
+            durationMillis: Int64(snapshot.config.roundSeconds) * 1000,
+            startsAtMillis: startsAtMillis
+        )
+        onCue(.bell(strikes: 1))
+    }
+
+    private func finishWorkout() {
+        phaseEndsAtMillis = 0
+        snapshot.phase = .finished
+        snapshot.remainingMillis = 0
+        snapshot.phaseDurationMillis = 0
+        snapshot.isPaused = false
+        onCue(.bell(strikes: 5))
+    }
+
+    private func maybeFireWarning(remainingMillis: Int64) {
+        guard snapshot.phase == .round, !warningFired else { return }
+        let warningMillis = Int64(snapshot.config.warningSeconds) * 1000
+        if warningMillis > 0 && remainingMillis <= warningMillis {
+            warningFired = true
+            onCue(.clapper(strikes: 2))
+        }
+    }
+
+    private static let maxTransitionsPerTick = 1_000
+
+    private static func idleSnapshot(_ config: WorkoutConfig) -> TimerSnapshot {
+        let roundMillis = Int64(config.roundSeconds) * 1000
+        return TimerSnapshot(
+            phase: .idle,
+            round: 0,
+            remainingMillis: roundMillis,
+            phaseDurationMillis: roundMillis,
+            isPaused: false,
+            config: config
+        )
+    }
+}

@@ -1,7 +1,9 @@
 # Pugilistic Timer
 
 A focused round timer for boxing and combat-sport training, built as a native
-Android app with Kotlin and Jetpack Compose (Material 3).
+Android app (Kotlin, Jetpack Compose, Material 3) and a native iPhone app
+(SwiftUI, iOS 16+). Both platforms share the same behaviour, sound cues,
+settings, full-screen mode, and accent-colour picker.
 
 The app is a single-screen experience: a large circular countdown with
 phase-coloured accents, and a workout-settings card that appears whenever the
@@ -136,9 +138,22 @@ app/src/main/res/
 ├── font/                       Barlow Condensed (SIL OFL)
 └── drawable/, mipmap-anydpi/   Boxing-glove launcher icon + notification icons
 docs/
-├── PUBLISHING.md               Google Play and F-Droid publishing guide
+├── PUBLISHING.md               Google Play, F-Droid, and Apple App Store guide
 └── requirements/               Original product specification
 scripts/generate_sounds.py      Reproducible stdlib-only sound synthesis
+ios/
+├── PugilisticTimer.xcodeproj/  Xcode project (checked in; open on macOS)
+├── project.yml                 XcodeGen spec for regenerating the project
+├── Package.swift               SwiftPM tests for the shared Core logic
+├── PugilisticTimer/
+│   ├── App/                    App entry point + shared UI copy helpers
+│   ├── Core/                   Timer engine, settings, accent math, formatting
+│   ├── Services/               AVAudioSession cues/keep-alive + notifications
+│   ├── Store/                  TimerStore observable + ticker + lifecycle
+│   ├── Theme/                  Light/dark palettes, fonts, accent derivation
+│   ├── Views/                  Root, hero, full-screen, settings, colour picker
+│   └── Resources/              Info.plist, fonts, sounds, Assets.xcassets
+└── Tests/PugilisticTimerCoreTests/  43 Swift core-logic tests
 LICENSE                         MIT (project code)
 licenses/BarlowCondensed-OFL.txt
 licenses/PhosphorIcons-LICENSE.txt
@@ -194,9 +209,81 @@ When that file exists, Gradle automatically signs the release build with it
 instead of the debug key. Keep the keystore and passwords backed up: Android
 requires future updates to be signed with the same key.
 
-For step-by-step Google Play (AAB, signing, store listing, data safety) and
-F-Droid (metadata, submission, signing) instructions, see
+For step-by-step Google Play (AAB, signing, store listing, data safety),
+F-Droid (metadata, submission, signing), and Apple App Store (Xcode signing,
+archiving, TestFlight, review notes) instructions, see
 [`docs/PUBLISHING.md`](docs/PUBLISHING.md).
+
+## iPhone app (iOS)
+
+The `ios/` directory contains the native SwiftUI port for iPhone (iOS 16+). It
+mirrors the Android app:
+
+- Round timer, warning backoff, start countdown, rounds, rest, and all cue rules
+  (single bell at round start, two clapper strikes at warning, triple bell for a
+  non-final round, five bells at the finish)
+- Pause/Resume, End confirmation, completed screen with Go Again / Adjust
+  Settings, and local silent completion notification
+- Full-screen timer with the chosen accent colour as the background, large ring,
+  and Pause/Resume, End, and Restore size controls; hides the status bar and home
+  indicator and keeps the display awake
+- Accent colour picker (red default, eight presets, custom HSV panel + hue
+  slider, Reset to red), light/dark/system theme, and persisted settings
+
+### iOS background audio
+
+iOS has no Android-style foreground timer service. To keep the timer and its
+bells/clappers running while the phone is locked and other music continues, the
+app declares the `audio` background mode, uses `AVAudioSession` category
+`.playback` with `.mixWithOthers`, and keeps the session alive between cues
+with a looping silent WAV. The same audio session mixes the cues over Spotify,
+Apple Music, podcasts, etc. No microphone, network, or background location
+access is requested.
+
+Differences from Android:
+
+- There is no ongoing lock-screen notification with Pause/End actions; controls
+  are on screen (and full screen). A silent local completion notification is
+  posted when a workout finishes while backgrounded. Notification permission is
+  requested once on first Start and is optional.
+- Pausing stops the silent keep-alive loop, so iOS may suspend the app while
+  paused; reopening it preserves the paused remaining time.
+- Force-quitting the app stops the timer (like Android force-stop).
+- App Review may ask about the Audio background mode; see the review-notes
+  guidance in [`docs/PUBLISHING.md`](docs/PUBLISHING.md).
+
+### Build and run on a Mac
+
+Requirements: macOS with Xcode 15 or newer, an iPhone or simulator, and a Team
+for device signing.
+
+```bash
+open ios/PugilisticTimer.xcodeproj
+```
+
+1. Select the **PugilisticTimer** target → **Signing & Capabilities** and choose
+   your Team (automatic signing). The bundle ID is `com.pugilistic.timer`; the
+   Audio background mode is already in `Info.plist` (`UIBackgroundModes`).
+2. Pick a physical iPhone or simulator and press **Run** (⌘R).
+3. For App Store distribution use **Product → Archive** and follow
+   [`docs/PUBLISHING.md`](docs/PUBLISHING.md).
+
+The checked-in Xcode project is generated from `ios/project.yml` with
+[XcodeGen](https://github.com/yonaskolb/XcodeGen). If you edit `project.yml`,
+install XcodeGen (`brew install xcodegen`) and run `xcodegen generate` from
+`ios/`; opening and building the checked-in project does not require XcodeGen.
+
+Pure timer, formatting, accent-colour, settings, and defaults logic is tested
+without Xcode:
+
+```bash
+cd ios
+swift test        # 43 tests on macOS or Linux with Swift 5.9+
+```
+
+The iOS icon assets live at
+`ios/PugilisticTimer/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`
+(launcher) and `.../BoxingGlove.imageset/boxing_glove.pdf` (in-app header mark).
 
 ## Testing
 
@@ -225,6 +312,20 @@ F-Droid (metadata, submission, signing) instructions, see
 
 Robolectric downloads its Android framework runtime jar on first use, so the
 first test run needs network access (or a warm Gradle/Robolectric cache).
+
+On iPhone, 43 Swift tests cover the pure logic shared with the Xcode target
+(`ios/PugilisticTimer/Core`):
+
+- `TimerEngineTests` (19) — full cue sequence, pause/resume, zero countdown/rest,
+  overshoot, reset/silence, sanitization, and final-round behavior
+- `TimeFormatTests` (4) — rounding, padding, hour rollover, negative guards
+- `AccentColorsTests` (9) — presets, HSV round-trips, WCAG contrast, readable
+  light/dark accents, blending
+- `AppSettingsTests` (7) — spec defaults, normalization, accent opacity, themes
+- `SettingsStoreTests` (4) — UserDefaults defaults, round-trip, clamping, and
+  invalid-theme fallback
+
+Run them with `cd ios && swift test`.
 
 ## Assets and licenses
 
