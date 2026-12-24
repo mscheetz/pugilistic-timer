@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="splash_background">#F6F2EA</color>
-    <color name="ic_launcher_background">#B91C2B</color>
+    <color name="ic_launcher_background">#A10000</color>
     <color name="notification_accent">#C81E2B</color>
 </resources>

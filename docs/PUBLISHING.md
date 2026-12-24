@@ -9,6 +9,8 @@ guide covers preparing each build and the channel-specific steps.
 
 - Android build outputs live under `app/build/outputs/`.
 - iPhone sources, tests, and the Xcode project live under `ios/`.
+- Ready-to-upload icons, feature graphic, screenshots, listing copy, metadata,
+  and the privacy policy live under `docs/publish-artifacts/`.
 - Shared product copy and graphics notes appear once below and are reused by
   each store section.
 
@@ -455,8 +457,9 @@ versa) without uninstalling, because the signing keys differ.
 - **Free/open-source license:** MIT is declared in `LICENSE`; keep it in the
   repository.
 - **No proprietary dependencies or tracking:** the app uses AndroidX/Compose
-  (Apache-2.0), Material icons (Apache-2.0), Phosphor icons (MIT), Barlow
-  Condensed (SIL OFL), and DataStore (Apache-2.0). Robolectric and JUnit are
+  (Apache-2.0), Material icons (Apache-2.0), original glove-and-stopwatch
+  artwork, Barlow Condensed (SIL OFL), and DataStore (Apache-2.0). Robolectric
+  and JUnit are
   test-only. There are no Google Play Services, ads, analytics, or network
   calls. The manifest requests no `INTERNET` permission.
 - **Builds from source:** the Gradle wrapper (`gradlew`,

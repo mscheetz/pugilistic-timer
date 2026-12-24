@@ -1,0 +1,1 @@
+Initial release: boxing round timer with bell and clapper cues, background timing, full-screen mode, accent colour picker, and light/dark themes.

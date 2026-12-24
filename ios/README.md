@@ -73,7 +73,7 @@ Tests/PugilisticTimerCoreTests/   43 XCTest cases for Core
 
 - Launcher icon (1024×1024 PNG):
   `PugilisticTimer/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`
-- In-app white glove mark (vector PDF, template-rendered):
+- In-app white glove-and-stopwatch mark (vector PDF, template-rendered):
   `PugilisticTimer/Resources/Assets.xcassets/BoxingGlove.imageset/boxing_glove.pdf`
 
 ## Background audio on iOS
