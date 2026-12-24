@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">Pugilistic Timer</string>
+
+    <string name="timer_channel_name">Workout timer</string>
+    <string name="timer_channel_description">Ongoing round timer with pause and end controls</string>
+    <string name="complete_channel_name">Workout complete</string>
+    <string name="complete_channel_description">A silent summary when your workout finishes</string>
+
+    <string name="notification_get_ready">Get ready</string>
+    <string name="notification_countdown_paused">Countdown paused</string>
+    <string name="notification_countdown_text">%1$s until Round 1</string>
+    <string name="notification_round">Round %1$d of %2$d</string>
+    <string name="notification_paused_round">Paused · Round %1$d of %2$d</string>
+    <string name="notification_round_text">%1$s remaining</string>
+    <string name="notification_rest">Rest</string>
+    <string name="notification_paused_rest">Paused · Rest</string>
+    <string name="notification_rest_text">%1$s until Round %2$d of %3$d</string>
+    <string name="notification_pause">Pause</string>
+    <string name="notification_resume">Resume</string>
+    <string name="notification_end">End</string>
+    <string name="notification_complete_title">Workout complete</string>
+    <plurals name="notification_complete_text">
+        <item quantity="one">%d round complete. Nice work.</item>
+        <item quantity="other">%d rounds complete. Nice work.</item>
+    </plurals>
+</resources>

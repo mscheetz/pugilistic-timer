@@ -1,0 +1,10 @@
+<!-- Boxing glove glyph from Phosphor Icons (MIT); see licenses/PhosphorIcons-LICENSE.txt. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M168,16 H120 A56,56 0 0 0 64,72 V103.73 A8.17,8.17 0 0 1 56.53,112 A8,8 0 0 1 48,104 V78.7 A4,4 0 0 0 42.37,75.05 A32,32 0 0 0 24,104 V133.19 A16.14,16.14 0 0 0 27.5,143.19 Q27.8,143.55 28.13,143.88 L64,179.34 V216 A16,16 0 0 0 80,232 H192 A16,16 0 0 0 208,216 V177.12 L223.38,123.28 A16,16 0 0 0 224,118.88 V72 A56,56 0 0 0 168,16 Z M171.58,184.84 A8,8 0 0 1 164.42,199.16 L136,184.94 L107.58,199.16 A8,8 0 1 1 100.42,184.84 L118.11,176 L100.42,167.16 A8,8 0 1 1 107.58,152.84 L136,167.06 L164.42,152.84 A8,8 0 1 1 171.58,167.16 L153.89,176 Z" />
+</vector>

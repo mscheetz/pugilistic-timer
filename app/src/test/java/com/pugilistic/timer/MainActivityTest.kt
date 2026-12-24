@@ -1,0 +1,317 @@
+package com.pugilistic.timer
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Looper
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.pugilistic.timer.timer.TimerPhase
+import com.pugilistic.timer.timer.TimerService
+import java.time.Duration
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowPowerManager
+
+/**
+ * End-to-end JVM tests around the real MainActivity, ViewModel, persistent
+ * settings, foreground TimerService, notification, and wake lock.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w412dp-h915dp-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class MainActivityTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    private val app: PugilisticApp
+        get() = composeRule.activity.application as PugilisticApp
+
+    private fun activeNotification(id: Int): Notification? {
+        val manager = app.getSystemService(NotificationManager::class.java)
+        return shadowOf(manager).activeNotifications
+            .firstOrNull { it.id == id }
+            ?.notification
+    }
+
+    @Test
+    fun launch_showsIdleTimerWithDefaults() {
+        composeRule.onNodeWithText("READY TO TRAIN").assertIsDisplayed()
+        composeRule.onNodeWithText("START WORKOUT").assertIsDisplayed()
+        composeRule.onNodeWithText("5 rounds · 1:00 rest · 0:10 countdown").assertIsDisplayed()
+    }
+
+    @Test
+    fun startButton_submitsForegroundServiceIntentWithDefaults() {
+        composeRule.onNodeWithText("START WORKOUT").performClick()
+        composeRule.waitForIdle()
+
+        val intent = shadowOf(app).nextStartedService
+        assertNotNull(intent)
+        assertEquals("com.pugilistic.timer.action.START_WORKOUT", intent.action)
+        assertEquals(180, intent.getIntExtra("round_seconds", -1))
+        assertEquals(10, intent.getIntExtra("warning_seconds", -1))
+        assertEquals(10, intent.getIntExtra("countdown_seconds", -1))
+        assertEquals(5, intent.getIntExtra("rounds", -1))
+        assertEquals(60, intent.getIntExtra("break_seconds", -1))
+    }
+
+    @Test
+    fun startPauseResumeEnd_updatesUiNotificationWakeLockAndService() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        composeRule.waitForIdle()
+
+        // 1. Start from the UI and deliver the captured intent to a real service instance.
+        composeRule.onNodeWithText("START WORKOUT").performClick()
+        composeRule.waitForIdle()
+        val startIntent = shadowOf(app).nextStartedService
+        assertNotNull(startIntent)
+
+        val serviceController = Robolectric.buildService(TimerService::class.java).create()
+        val service = serviceController.get()
+        try {
+            assertEquals(Service.START_NOT_STICKY, service.onStartCommand(startIntent, 0, 1))
+            composeRule.waitForIdle()
+
+            val controller = app.container.timerController
+            val shadowService = shadowOf(service)
+            val notificationManager = app.getSystemService(NotificationManager::class.java)
+
+            composeRule.onNodeWithText("GET READY").assertIsDisplayed()
+            composeRule.onNodeWithText("WORKOUT SETTINGS").assertDoesNotExist()
+            assertEquals(TimerPhase.COUNTDOWN, controller.state.value.phase)
+            assertTrue(controller.state.value.isRunning)
+
+            assertEquals(1001, shadowService.lastForegroundNotificationId)
+            val foregroundTypeField = shadowService.javaClass
+                .getDeclaredField("foregroundServiceType")
+                .apply { isAccessible = true }
+            assertEquals(
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+                foregroundTypeField.getInt(shadowService),
+            )
+            val initialNotification = activeNotification(1001)
+            assertNotNull(initialNotification)
+            assertEquals("Get ready", initialNotification!!.extras.getString(Notification.EXTRA_TITLE))
+            assertEquals("0:10 until Round 1", initialNotification.extras.getString(Notification.EXTRA_TEXT))
+            assertEquals(2, initialNotification.actions.size)
+            assertEquals("Pause", initialNotification.actions[0].title.toString())
+            assertEquals("End", initialNotification.actions[1].title.toString())
+
+            assertNotNull(ShadowPowerManager.getLatestWakeLock())
+            assertTrue(ShadowPowerManager.getLatestWakeLock().isHeld)
+            assertFalse(shadowService.isStoppedBySelf)
+
+            // 2. Pause from the UI: notification and wake lock follow.
+            composeRule.onNodeWithText("PAUSE").performClick()
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithText("PAUSED").assertIsDisplayed()
+            composeRule.onNodeWithText("RESUME").assertIsDisplayed()
+            assertTrue(controller.state.value.isPaused)
+            assertFalse(ShadowPowerManager.getLatestWakeLock().isHeld)
+
+            val pausedNotification = activeNotification(1001)
+            assertNotNull(pausedNotification)
+            assertEquals("Countdown paused", pausedNotification!!.extras.getString(Notification.EXTRA_TITLE))
+            assertEquals("0:10 until Round 1", pausedNotification.extras.getString(Notification.EXTRA_TEXT))
+            assertEquals("Resume", pausedNotification.actions[0].title.toString())
+            assertFalse(shadowService.isStoppedBySelf)
+
+            // 3. Resume: timer and wake lock come back.
+            composeRule.onNodeWithText("RESUME").performClick()
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithText("GET READY").assertIsDisplayed()
+            assertFalse(controller.state.value.isPaused)
+            assertTrue(ShadowPowerManager.getLatestWakeLock().isHeld)
+            val resumedNotification = activeNotification(1001)
+            assertNotNull(resumedNotification)
+            assertEquals("Get ready", resumedNotification!!.extras.getString(Notification.EXTRA_TITLE))
+
+            // 4. End with confirmation: service tears down and notification is removed.
+            composeRule.onNodeWithText("END").performClick()
+            composeRule.onNodeWithText("END WORKOUT").performClick()
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithText("READY TO TRAIN").assertIsDisplayed()
+            composeRule.onNodeWithText("START WORKOUT").assertIsDisplayed()
+            assertEquals(TimerPhase.IDLE, controller.state.value.phase)
+            assertFalse(ShadowPowerManager.getLatestWakeLock().isHeld)
+            assertTrue(shadowService.isStoppedBySelf)
+            assertTrue(shadowService.isForegroundStopped)
+            assertNull(activeNotification(1001))
+        } finally {
+            serviceController.destroy()
+        }
+    }
+
+    @Test
+    fun workoutFinishingInService_showsCompletionNotificationAndFinishedUi() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        composeRule.waitForIdle()
+
+        // One 15-second round, no countdown, no rest: finishing takes 15 seconds.
+        val startIntent = Intent(app, TimerService::class.java).apply {
+            action = "com.pugilistic.timer.action.START_WORKOUT"
+            putExtra("round_seconds", 15)
+            putExtra("warning_seconds", 5)
+            putExtra("countdown_seconds", 0)
+            putExtra("rounds", 1)
+            putExtra("break_seconds", 0)
+        }
+
+        val serviceController = Robolectric.buildService(TimerService::class.java).create()
+        val service = serviceController.get()
+        try {
+            assertEquals(Service.START_NOT_STICKY, service.onStartCommand(startIntent, 0, 1))
+            composeRule.waitForIdle()
+
+            composeRule.onNodeWithText("ROUND 1 OF 1").assertIsDisplayed()
+            composeRule.onNodeWithText("Clapper in 0:10").assertIsDisplayed()
+            assertTrue(ShadowPowerManager.getLatestWakeLock().isHeld)
+
+            // Let the main looper and the monotonic clock run past the closing bell.
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(16))
+            composeRule.waitForIdle()
+
+            val controller = app.container.timerController
+            val shadowService = shadowOf(service)
+            assertEquals(TimerPhase.FINISHED, controller.state.value.phase)
+            assertFalse(ShadowPowerManager.getLatestWakeLock().isHeld)
+            assertTrue(shadowService.isStoppedBySelf)
+            assertTrue(shadowService.isForegroundStopped)
+
+            composeRule.onNodeWithText("WORKOUT COMPLETE").assertIsDisplayed()
+            composeRule.onNodeWithText("1 round in the books. Nice work.").assertIsDisplayed()
+            composeRule.onNodeWithText("GO AGAIN").assertIsDisplayed()
+            composeRule.onNodeWithText("ADJUST SETTINGS").assertIsDisplayed()
+
+            // Ongoing notification is gone; a dismissible completion notification remains.
+            assertNull(activeNotification(1001))
+            val completion = activeNotification(1002)
+            assertNotNull(completion)
+            assertEquals("Workout complete", completion!!.extras.getString(Notification.EXTRA_TITLE))
+            assertEquals("1 round complete. Nice work.", completion.extras.getString(Notification.EXTRA_TEXT))
+            assertTrue(completion.flags and Notification.FLAG_AUTO_CANCEL != 0)
+        } finally {
+            serviceController.destroy()
+        }
+    }
+
+    @Test
+    fun notificationActions_pauseResumeAndEndTheWorkout() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        composeRule.waitForIdle()
+
+        val startIntent = Intent(app, TimerService::class.java).apply {
+            action = "com.pugilistic.timer.action.START_WORKOUT"
+            putExtra("round_seconds", 30)
+            putExtra("warning_seconds", 10)
+            putExtra("countdown_seconds", 0)
+            putExtra("rounds", 2)
+            putExtra("break_seconds", 20)
+        }
+        val serviceController = Robolectric.buildService(TimerService::class.java).create()
+        val service = serviceController.get()
+        try {
+            service.onStartCommand(startIntent, 0, 1)
+            composeRule.waitForIdle()
+
+            val controller = app.container.timerController
+            val shadowService = shadowOf(service)
+            composeRule.onNodeWithText("ROUND 1 OF 2").assertIsDisplayed()
+            assertEquals("Round 1 of 2", activeNotification(1001)!!.extras.getString(Notification.EXTRA_TITLE))
+            assertTrue(ShadowPowerManager.getLatestWakeLock().isHeld)
+
+            // Pause action from the notification.
+            val pause = Intent(app, TimerService::class.java)
+                .setAction("com.pugilistic.timer.action.PAUSE_WORKOUT")
+            service.onStartCommand(pause, 0, 2)
+            composeRule.waitForIdle()
+
+            assertTrue(controller.state.value.isPaused)
+            assertFalse(ShadowPowerManager.getLatestWakeLock().isHeld)
+            composeRule.onNodeWithText("PAUSED").assertIsDisplayed()
+            composeRule.onNodeWithText("Round 1 of 2 paused").assertIsDisplayed()
+            val pausedNotification = activeNotification(1001)!!
+            assertEquals("Paused · Round 1 of 2", pausedNotification.extras.getString(Notification.EXTRA_TITLE))
+            assertEquals("Resume", pausedNotification.actions[0].title.toString())
+
+            // Resume action from the notification.
+            val resume = Intent(app, TimerService::class.java)
+                .setAction("com.pugilistic.timer.action.RESUME_WORKOUT")
+            service.onStartCommand(resume, 0, 3)
+            composeRule.waitForIdle()
+
+            assertFalse(controller.state.value.isPaused)
+            assertTrue(ShadowPowerManager.getLatestWakeLock().isHeld)
+            composeRule.onNodeWithText("ROUND 1 OF 2").assertIsDisplayed()
+            assertEquals("Round 1 of 2", activeNotification(1001)!!.extras.getString(Notification.EXTRA_TITLE))
+
+            // End action from the notification (no UI confirmation needed there).
+            val stop = Intent(app, TimerService::class.java)
+                .setAction("com.pugilistic.timer.action.STOP_WORKOUT")
+            service.onStartCommand(stop, 0, 4)
+            composeRule.waitForIdle()
+
+            assertEquals(TimerPhase.IDLE, controller.state.value.phase)
+            assertFalse(ShadowPowerManager.getLatestWakeLock().isHeld)
+            assertTrue(shadowService.isStoppedBySelf)
+            assertTrue(shadowService.isForegroundStopped)
+            assertNull(activeNotification(1001))
+            composeRule.onNodeWithText("READY TO TRAIN").assertIsDisplayed()
+        } finally {
+            serviceController.destroy()
+        }
+    }
+
+    @Test
+    fun settingsChangesAndReset_flowThroughViewModelToIdleTimerConfig() {
+        composeRule.onNodeWithText("5:00").performScrollTo().performClick()
+        composeRule.onAllNodesWithText("5:00").assertCountEquals(2)
+        assertEquals(300, app.container.timerController.state.value.config.roundSeconds)
+
+        composeRule.onNodeWithContentDescription("Increase rounds by one")
+            .performScrollTo()
+            .performClick()
+        assertEquals(6, app.container.timerController.state.value.config.rounds)
+
+        composeRule.onNodeWithText("15s").performScrollTo().performClick()
+        assertEquals(15, app.container.timerController.state.value.config.warningSeconds)
+
+        composeRule.onNodeWithContentDescription("Reset workout settings to defaults")
+            .performScrollTo()
+            .performClick()
+
+        composeRule.onAllNodesWithText("3:00").assertCountEquals(2)
+        composeRule.onNodeWithText("5 rounds · 1:00 rest · 0:10 countdown").assertExists()
+        val resetConfig = app.container.timerController.state.value.config
+        assertEquals(180, resetConfig.roundSeconds)
+        assertEquals(10, resetConfig.warningSeconds)
+        assertEquals(10, resetConfig.countdownSeconds)
+        assertEquals(5, resetConfig.rounds)
+        assertEquals(60, resetConfig.breakSeconds)
+    }
+}

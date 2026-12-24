@@ -1,0 +1,53 @@
+package com.pugilistic.timer.data
+
+import com.pugilistic.timer.timer.WorkoutConfig
+
+enum class ThemeMode(val storageKey: String, val label: String) {
+    SYSTEM("system", "System"),
+    LIGHT("light", "Light"),
+    DARK("dark", "Dark");
+
+    companion object {
+        fun fromStorage(value: String?): ThemeMode =
+            entries.firstOrNull { it.storageKey == value } ?: SYSTEM
+    }
+}
+
+/** User preferences persisted across launches. Defaults match the original spec. */
+data class AppSettings(
+    val roundSeconds: Int = WorkoutConfig.DEFAULT_ROUND_SECONDS,
+    val warningSeconds: Int = WorkoutConfig.DEFAULT_WARNING_SECONDS,
+    val countdownSeconds: Int = WorkoutConfig.DEFAULT_COUNTDOWN_SECONDS,
+    val rounds: Int = WorkoutConfig.DEFAULT_ROUNDS,
+    val breakSeconds: Int = WorkoutConfig.DEFAULT_BREAK_SECONDS,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+) {
+    fun toConfig(): WorkoutConfig = WorkoutConfig(
+        roundSeconds = roundSeconds,
+        warningSeconds = warningSeconds,
+        countdownSeconds = countdownSeconds,
+        rounds = rounds,
+        breakSeconds = breakSeconds,
+    ).sanitized()
+
+    /** Clamps values and re-applies dependent limits (e.g. warning < round). */
+    fun normalized(): AppSettings {
+        val config = toConfig()
+        return copy(
+            roundSeconds = config.roundSeconds,
+            warningSeconds = config.warningSeconds,
+            countdownSeconds = config.countdownSeconds,
+            rounds = config.rounds,
+            breakSeconds = config.breakSeconds,
+        )
+    }
+
+    companion object {
+        val Defaults = AppSettings()
+        const val ROUND_STEP_SECONDS = 15
+        const val COUNTDOWN_STEP_SECONDS = 5
+        const val BREAK_STEP_SECONDS = 15
+        val ROUND_PRESETS_SECONDS = listOf(180, 300)
+        val WARNING_PRESETS_SECONDS = listOf(5, 10, 15, 20, 30)
+    }
+}

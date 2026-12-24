@@ -1,0 +1,20 @@
+package com.pugilistic.timer.ui
+
+import com.pugilistic.timer.data.ThemeMode
+
+/** User intents emitted by the timer UI. Implemented by MainViewModel. */
+interface TimerCallbacks {
+    fun startWorkout()
+    fun pauseWorkout()
+    fun resumeWorkout()
+    fun endWorkout()
+
+    fun selectRoundPreset(seconds: Int)
+    fun adjustRound(deltaSeconds: Int)
+    fun selectWarning(seconds: Int)
+    fun adjustCountdown(deltaSeconds: Int)
+    fun adjustRounds(delta: Int)
+    fun adjustBreak(deltaSeconds: Int)
+    fun resetDefaults()
+    fun selectTheme(mode: ThemeMode)
+}
