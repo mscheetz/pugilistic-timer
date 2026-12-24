@@ -1,10 +1,16 @@
 # Publishing Pugilistic Timer
 
-Pugilistic Timer is a single-module Android app (`com.pugilistic.timer`) with no
-ads, no analytics, no tracking, and no `INTERNET` permission. That makes it a
-good fit for both **Google Play** and **F-Droid**. You can publish to either or
-both; this guide covers preparing the build once and then the channel-specific
-steps.
+Pugilistic Timer ships as a native Android app (`com.pugilistic.timer`) and a
+native iPhone app (SwiftUI, same bundle ID) with no ads, no analytics, and no
+tracking. The Android app has no `INTERNET` permission, and the iPhone app makes
+no network calls. That makes it a good fit for **Google Play**, **F-Droid**, and
+the **Apple App Store**. You can publish to any combination of the three; this
+guide covers preparing each build and the channel-specific steps.
+
+- Android build outputs live under `app/build/outputs/`.
+- iPhone sources, tests, and the Xcode project live under `ios/`.
+- Shared product copy and graphics notes appear once below and are reused by
+  each store section.
 
 > Replace every `<placeholder>` below with your real details before submitting.
 
@@ -19,31 +25,55 @@ steps.
 
 ### Set the permanent identity
 
-- `applicationId` and `namespace` are `com.pugilistic.timer` in
-  `app/build.gradle.kts`. **Do not change `applicationId` after the first
-  publish** — it is the app's permanent identity on the device and in both
-  stores.
-- For every release, increase `versionCode` by at least one and update
+- Android `applicationId` and `namespace` are `com.pugilistic.timer` in
+  `app/build.gradle.kts`. iPhone uses the same bundle identifier
+  (`PRODUCT_BUNDLE_IDENTIFIER = com.pugilistic.timer` in `ios/project.yml` and
+  the Xcode target). **Do not change the application ID / bundle ID after the
+  first publish** — it is the app's permanent identity on the device and in
+  every store.
+- For every Android release, increase `versionCode` by at least one and update
   `versionName` (for example `1.0.0` → `1.0.1` or `1.1.0`). Both live in
   `app/build.gradle.kts`.
+- For every iPhone upload, increase `CURRENT_PROJECT_VERSION` (the build
+  number, starting at `1`) and update `MARKETING_VERSION` (the user-visible
+  version) in `ios/project.yml`, then regenerate the project (or edit both under
+  the target's General tab in Xcode).
 
 ### Run the checks locally
+
+Android:
 
 ```bash
 ./gradlew testDebugUnitTest lintDebug assembleRelease
 ```
 
-Install and exercise the signed release APK on a physical device before
+Install and exercise the signed release APK on a physical Android device before
 uploading:
 
 ```bash
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Check at least: starting/pausing/resuming/finishing a workout with the screen
-off, notification actions, full-screen mode, the accent colour picker, light
-and dark themes, and both a fresh install and an upgrade over the previous
-version.
+iPhone (the pure timer, settings, and colour logic shares a Swift package with
+the Xcode app; 43 tests run on macOS or Linux with Swift 5.9+):
+
+```bash
+cd ios
+swift test
+# or, if XcodeGen is installed: regenerate PugilisticTimer.xcodeproj
+xcodegen generate
+open PugilisticTimer.xcodeproj
+```
+
+In Xcode, run the `PugilisticTimer` scheme on an iPhone simulator or a physical
+iPhone before archiving (see the Apple App Store section for signing).
+
+Check at least on both platforms: starting/pausing/resuming/finishing a workout
+with the screen off, background audio while other music plays, full-screen mode,
+the accent colour picker (including red default and reset), light and dark
+themes, and both a fresh install and an upgrade over the previous version. On
+Android also exercise notification actions; on iPhone exercise TestFlight
+installs and the silent completion notification while backgrounded.
 
 ### Create a permanent signing key
 
@@ -84,8 +114,9 @@ are already listed in `.gitignore`.
 
 ### Store listing content
 
-Google Play and F-Droid both need a description and contact information; Google
-Play additionally requires graphics. Suggested copy:
+Google Play, F-Droid, and the App Store all need a description and contact
+information; Google Play and the App Store additionally require graphics.
+Suggested copy:
 
 - **App name:** Pugilistic Timer
 - **Short description (≤ 80 chars):** `Boxing round timer with bells, clapper, background audio and full screen.`
@@ -207,7 +238,212 @@ Work through the **Dashboard** tasks:
 - Keep the upload keystore and passwords backed up. If you lose the upload key,
   use Play Console's upload-key reset process.
 
-## 3. Publishing on F-Droid
+## 3. Publishing on the Apple App Store (iPhone)
+
+The iPhone app is a native SwiftUI project in `ios/`. It targets iPhone on iOS
+16+, mirrors the Android features and sound cues, and declares the `audio`
+background mode in `Info.plist` so the timer keeps running while the phone is
+locked and music plays.
+
+### Requirements
+
+- A Mac with **Xcode 15 or newer** (Xcode 16 is fine) and command-line tools
+  (`xcode-select --install`).
+- An **Apple Developer Program** membership for App Store distribution
+  (TestFlight and App Store uploads; a free personal team is enough only for
+  running on your own device for seven days).
+- An **App Store Connect** app record.
+- A physical iPhone for final testing; the simulator is useful for screenshots
+  but does not represent background audio/lock-screen behaviour.
+
+The Xcode project is checked in at `ios/PugilisticTimer.xcodeproj` and is
+generated from `ios/project.yml`. You do not need XcodeGen unless you edit
+`project.yml`; if you do, install it (`brew install xcodegen`) and run
+`xcodegen generate` from `ios/`.
+
+### One-time Xcode and signing setup
+
+1. Open `ios/PugilisticTimer.xcodeproj` in Xcode.
+2. Select the **PugilisticTimer** target → **Signing & Capabilities**.
+3. Tick **Automatically manage signing** and choose your **Team** (your Apple
+   Developer account). Xcode creates/registers the App ID
+   `com.pugilistic.timer` and provisioning profiles. If the bundle ID is
+   already taken by someone else, choose your own permanent reverse-DNS ID
+   before the first upload and update it in `project.yml` and App Store Connect.
+4. The **Background Modes → Audio** capability is already declared in
+   `PugilisticTimer/Resources/Info.plist` under `UIBackgroundModes`. No
+   entitlements file is needed. If you toggle capabilities in Xcode later, keep
+   `audio` in `UIBackgroundModes`.
+5. **General** tab: confirm Display Name `Pugilistic Timer`, bundle identifier,
+   `MARKETING_VERSION` (for example `1.0.0`), and `CURRENT_PROJECT_VERSION`
+   (build number, `1`). For every upload, the build number must be new.
+6. Connect a physical iPhone, trust the computer, select it as the run
+   destination, and press **Run** to verify signing before archiving.
+
+Apple manages distribution certificates and profiles through Xcode/App Store
+Connect. Do not commit signing certificates, `.p12` files, or App Store Connect
+API keys.
+
+### Create the App Store Connect record
+
+1. Sign in at <https://appstoreconnect.apple.com> → **Apps** → **+** → **New
+   App**.
+2. Platform **iOS**, name **Pugilistic Timer**, primary language, bundle ID
+   `com.pugilistic.timer`, SKU (for example `pugilistic-timer-ios`), and user
+   access. Create the record.
+3. In the app's **App Information**, set the primary category to **Health &
+   Fitness** (secondary category Sports is optional), content rights (the app
+   contains no third-party content), and age rating.
+4. Complete **Pricing and Availability** (free) and **App Privacy** (see
+   below).
+
+### Build, archive, and upload
+
+1. In Xcode choose **Any iOS Device (arm64)** as the destination (not a
+   simulator). Confirm the scheme is `PugilisticTimer` and the configuration is
+   `Release`.
+2. **Product → Archive**. When the Organizer opens, select the archive and
+   choose **Distribute App → App Store Connect → Upload**. Keep automatic
+   signing and let Xcode upload directly (or export the `.ipa` first).
+3. Wait for App Store Connect to finish processing the build (usually minutes;
+   email notification if there is an issue).
+4. For a repeatable command-line archive (replace the team ID and signing
+   setup with yours):
+
+   ```bash
+   cd ios
+   xcodebuild -project PugilisticTimer.xcodeproj \
+     -scheme PugilisticTimer -configuration Release \
+     -destination 'generic/platform=iOS' \
+     -archivePath build/PugilisticTimer.xcarchive archive
+   ```
+
+   Upload either from Xcode Organizer or with `xcodebuild
+   -exportArchive` using an `ExportOptions.plist` (`method = app-store-connect`,
+   your `teamID`, and `destination = upload`). For CI, create an App Store
+   Connect API key in Users and Access → Integrations and pass
+   `-allowProvisioningUpdates -authenticationKeyPath ...`; keep the key out of
+   the repository.
+
+Before archiving, run through this on a physical iPhone: Start Workout with
+music playing, lock the phone and confirm bells/clappers still fire at the right
+times, pause/resume in the app, full-screen Pause/End/Restore size, the silent
+completion notification while backgrounded, every accent preset and a custom
+colour in light and dark themes, and both a fresh install and an update through
+TestFlight.
+
+### App Store Connect listing
+
+- **App name:** `Pugilistic Timer` (up to 30 characters).
+- **Subtitle (up to 30 characters):** e.g. `Boxing round timer & bells`.
+- **Promotional text (up to 170 characters):** optional short pitch; can be
+  updated without a new build.
+- **Description (up to 4000 characters):** reuse the starter copy from Section
+  1, adding: “On iPhone, cues keep playing while the phone is locked and your
+  music continues in the background.”
+- **Keywords (up to 100 characters):** e.g.
+  `boxing,timer,round,interval,training,workout,bell,clapper,gym,fitness,sparring`.
+- **Support URL / Marketing URL:** your site or the public repository; a
+  support URL is required.
+- **Privacy Policy URL:** required; use the no-data-collection policy described
+  in Section 1.
+- **Copyright:** e.g. `2026 Scheetz`.
+- **Screenshots:** App Store Connect requires iPhone screenshots for the
+  largest display sizes you support. Capture 6.9-inch (for example iPhone 16 Pro
+  Max) and/or 6.7-inch screenshots in the simulator with **File → Save
+  Screenshot** or **Cmd+S** in the simulator: idle screen, active round, paused,
+  full-screen timer (red), full-screen with a custom accent, and the accent
+  picker in light and dark themes. 3–5 per size is plenty. iPad screenshots are
+  not required because the target is iPhone only (`TARGETED_DEVICE_FAMILY = 1`).
+- **App icon:** the asset catalog already contains `AppIcon` (1024 × 1024 PNG);
+  Xcode embeds it in the build.
+- **App preview video:** optional.
+- **Routing app / Game Center / In-App Purchases:** none.
+
+### App Privacy, age rating, and review details
+
+- **App Privacy:** select **Data Not Collected**. The app has no network code,
+  no analytics SDKs, and stores settings only in `UserDefaults` on the device.
+  Notifications are scheduled locally (optional completion notice).
+- **Age rating:** complete the questionnaire; a sports/utility timer with no
+  objectionable content should receive the lowest rating (4+). The app is not
+  made for kids.
+- **Sign-in required?** No — choose “No” and do not provide a demo account.
+- **Export compliance / encryption:** `Info.plist` sets
+  `ITSAppUsesNonExemptEncryption = false`; the app uses only system-provided
+  audio APIs and no custom cryptography.
+- **App Review notes (recommended):** explain the audio/background behaviour so
+  the reviewer can test it quickly:
+
+  > No account or network access is required. Tapping Start Workout starts an
+  > interval timer and plays synthesized bell/clapper cues with AVAudioSession
+  > `.playback` + `.mixWithOthers`, so other music keeps playing. The app
+  > declares the Audio background mode so the countdown and cues keep working
+  > while the screen is locked; a silent looping player keeps the audio session
+  > alive between cues. On first start iOS asks for notification permission for
+  > the optional completion notice; denying it does not affect the timer. To
+  > test: tap Start Workout, allow notifications, start music, lock the phone,
+  > and wait for the cues. Full-screen mode hides system overlays and keeps the
+  > display awake.
+
+### Important: background audio and App Review
+
+iOS has no general-purpose foreground timer service. To keep the round timer and
+its bell/clapper cues accurate while the phone is locked and other audio is
+playing, the app uses the Audio background mode, activates an audio session
+with `.mixWithOthers`, plays a looping silent WAV between cues, and plays short
+cue samples on top. Playback is only started by the user tapping Start Workout.
+
+App Review guideline 2.5.4 allows background audio only for audible content;
+because the keep-alive loop is silent between cues, a reviewer may ask for
+clarification or reject the background mode. Explain the testing steps above in
+the review notes. If the review objects, options include:
+
+- Make the background audio clearly audible (for example a quiet ambient tone
+  or continuous audio bed; changes the product feel), or
+- Treat local notifications as the background cue mechanism (iOS limits custom
+  notification sounds to 30 seconds and cannot guarantee exact timing once the
+  app is suspended, so this is a product change), or
+- Restrict continuous background timing to when audio is playing.
+
+Force-quitting the app stops the timer and no further cues fire (equivalent to
+Android force-stop). Pausing stops the silent loop, so iOS may suspend the app
+while paused; returning to the app and tapping Resume continues from the exact
+remaining time.
+
+### TestFlight and App Review
+
+1. After the build processes, open **TestFlight** in App Store Connect. Complete
+   **Test Information** (what to test, contact email, demo account not needed)
+   and answer export compliance if prompted.
+2. **Internal Testing** lets App Store Connect team members (up to 100) install
+   through the TestFlight app immediately. **External Testing** supports up to
+   10,000 testers via email or a public link and requires a short Beta App
+   Review.
+3. Install via TestFlight on a physical iPhone and run the device checklist
+   above, especially lock-screen/background cues with music playing and
+   notification behaviour.
+4. When ready, go to the app's **App Store** tab, select the build, add
+   “What's New” release notes, and click **Add for Review** / **Submit**.
+   Answer any reviewer questions in the Resolution Center; reviews commonly
+   take a day or two.
+5. Choose **Manually release**, **Automatically release**, or a **Phased
+   Release** (7 days) after approval. Monitor crashes/feedback in App Store
+   Connect and Xcode Organizer.
+
+### Updating the iPhone app
+
+- Increase `CURRENT_PROJECT_VERSION` (build) for every upload; increment
+  `MARKETING_VERSION` for each public release. Update them in `ios/project.yml`
+  (and run `xcodegen generate`) or in the Xcode target's General tab.
+- Keep the same bundle ID, distribution certificate/team, and App Store Connect
+  record.
+- Archive, upload, test with TestFlight, then submit the new build with release
+  notes.
+- If you add permissions, networking, analytics, or third-party SDKs, update
+  `Info.plist`, App Privacy answers, the privacy policy, and these notes.
+
+## 4. Publishing on F-Droid
 
 F-Droid builds from source on its own infrastructure, signs the resulting APK
 with the F-Droid key, and publishes it in the official repository. You do not
@@ -326,19 +562,38 @@ Users of a self-hosted repo get builds signed by your key; official F-Droid
 builds are signed by F-Droid's key. Again, switching between the two requires
 an uninstall/reinstall.
 
-## 4. Publishing to both
+## 5. Publishing across Google Play, F-Droid, and the App Store
 
-- Keep one source of truth: the same git tag should produce the Play AAB, the
-  F-Droid build, and any direct APK. Bump `versionCode` and `versionName` once
-  per release and tag it (for example `v1.1.0`).
-- Use your permanent release key for Play/direct downloads; let F-Droid sign its
-  own official build. Both stores may list the same version, but their APKs
-  have different signatures. Mention this in release notes if users might
-  switch channels: "If you installed the Play build, uninstall it before
-  installing the F-Droid build (and vice versa)."
-- Keep `keystore.properties`, keystores, and passwords out of the public
-  repository. If you add CI, store secrets in the CI provider's encrypted
-  secret store and inject them when building signed release artifacts.
-- Update the privacy policy and store data-safety forms whenever you add
-  permissions, network access, analytics, or third-party SDKs (and re-check the
-  F-Droid anti-feature list).
+- Keep one source of truth: the same git tag should produce the Android AAB
+  (Google Play), the F-Droid build, any direct APK, and the iPhone archive.
+  Bump `versionCode`/`versionName` for Android and
+  `CURRENT_PROJECT_VERSION`/`MARKETING_VERSION` for iPhone once per release and
+  tag it (for example `v1.1.0`).
+- Signing differs by channel:
+  - **Google Play:** upload key (your permanent keystore) signs the AAB; Play
+    App Signing manages the distribution key.
+  - **F-Droid:** F-Droid signs official builds with its own key. Do not ship
+    `keystore.properties` or keystores in the repository.
+  - **Direct APK:** sign with your permanent Android release key. Users cannot
+    switch between Play, F-Droid, or direct builds without uninstalling because
+    the signatures differ; mention this in release notes if relevant.
+  - **Apple App Store:** Xcode automatic signing / App Store Connect manages
+    Apple distribution certificates and profiles; TestFlight testers install
+    builds tied to your App Store Connect record. There is no equivalent of an
+    F-Droid build for iOS — the SwiftUI source in `ios/` is the single iOS app.
+- Keep `keystore.properties`, keystores, passwords, Apple certificates, `.p12`
+  files, and App Store Connect API keys out of the public repository. If you add
+  CI, store secrets in the CI provider's encrypted secret store and inject them
+  when building signed artifacts.
+- Feature parity lives in the shared spec, not shared UI code: the pure timer,
+  formatting, accent-colour, and settings logic exist in Kotlin (Android) and
+  Swift (iPhone) with matching tests. When changing timer/cue behaviour, update
+  both `WorkoutTimer.kt` and `TimerEngine.swift` and run both test suites
+  (`./gradlew testDebugUnitTest` and `cd ios && swift test`).
+- Keep background-audio expectations platform-specific: Android uses a
+  foreground service with notification controls, while iOS uses the Audio
+  background mode (silent keep-alive loop + `.mixWithOthers`) and on-screen
+  controls. Explain this in store listings and review notes.
+- Update the privacy policy, Play Data safety form, and App Privacy answers
+  whenever you add permissions, network access, analytics, or third-party SDKs
+  (and re-check the F-Droid anti-feature list).

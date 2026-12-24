@@ -1,0 +1,87 @@
+import Foundation
+
+public enum ThemeMode: String, CaseIterable, Identifiable, Sendable {
+    case system
+    case light
+    case dark
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .system: return "System"
+        case .light: return "Light"
+        case .dark: return "Dark"
+        }
+    }
+}
+
+/// User preferences persisted across launches. Defaults match the original spec.
+public struct AppSettings: Equatable, Sendable {
+    public var roundSeconds: Int
+    public var warningSeconds: Int
+    public var countdownSeconds: Int
+    public var rounds: Int
+    public var breakSeconds: Int
+    public var themeMode: ThemeMode
+    /// User-selectable in-app accent colour; red by default.
+    public var accentColor: ARGB
+
+    public init(
+        roundSeconds: Int = AppSettings.defaults.roundSeconds,
+        warningSeconds: Int = AppSettings.defaults.warningSeconds,
+        countdownSeconds: Int = AppSettings.defaults.countdownSeconds,
+        rounds: Int = AppSettings.defaults.rounds,
+        breakSeconds: Int = AppSettings.defaults.breakSeconds,
+        themeMode: ThemeMode = AppSettings.defaults.themeMode,
+        accentColor: ARGB = AppSettings.defaults.accentColor
+    ) {
+        self.roundSeconds = roundSeconds
+        self.warningSeconds = warningSeconds
+        self.countdownSeconds = countdownSeconds
+        self.rounds = rounds
+        self.breakSeconds = breakSeconds
+        self.themeMode = themeMode
+        self.accentColor = accentColor
+    }
+
+    public static let defaults = AppSettings(
+        roundSeconds: WorkoutConfig.defaultRoundSeconds,
+        warningSeconds: WorkoutConfig.defaultWarningSeconds,
+        countdownSeconds: WorkoutConfig.defaultCountdownSeconds,
+        rounds: WorkoutConfig.defaultRounds,
+        breakSeconds: WorkoutConfig.defaultBreakSeconds,
+        themeMode: .system,
+        accentColor: AccentColors.defaultARGB
+    )
+
+    public static let roundPresets: [Int] = [180, 300]
+    public static let warningPresets: [Int] = [5, 10, 15, 20, 30]
+    public static let roundStepSeconds = 15
+    public static let countdownStepSeconds = 5
+    public static let breakStepSeconds = 15
+
+    public func toConfig() -> WorkoutConfig {
+        WorkoutConfig(
+            roundSeconds: roundSeconds,
+            warningSeconds: warningSeconds,
+            countdownSeconds: countdownSeconds,
+            rounds: rounds,
+            breakSeconds: breakSeconds
+        ).sanitized()
+    }
+
+    /// Clamps values and re-applies dependent limits (e.g. warning < round).
+    public func normalized() -> AppSettings {
+        let config = toConfig()
+        return AppSettings(
+            roundSeconds: config.roundSeconds,
+            warningSeconds: config.warningSeconds,
+            countdownSeconds: config.countdownSeconds,
+            rounds: config.rounds,
+            breakSeconds: config.breakSeconds,
+            themeMode: themeMode,
+            accentColor: AccentColors.normalize(accentColor)
+        )
+    }
+}
