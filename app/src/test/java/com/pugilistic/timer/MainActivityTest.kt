@@ -192,6 +192,11 @@ class MainActivityTest {
             composeRule.onNodeWithText("Clapper in 0:10").assertIsDisplayed()
             assertTrue(ShadowPowerManager.getLatestWakeLock().isHeld)
 
+            // Enter full screen; finishing the workout must drop back to the normal screen.
+            composeRule.onNodeWithContentDescription("Enter full screen").performClick()
+            composeRule.onNodeWithText("RESTORE SIZE").assertIsDisplayed()
+            composeRule.onNodeWithText("PUGILISTIC").assertDoesNotExist()
+
             // Let the main looper and the monotonic clock run past the closing bell.
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(16))
             composeRule.waitForIdle()
@@ -203,6 +208,8 @@ class MainActivityTest {
             assertTrue(shadowService.isStoppedBySelf)
             assertTrue(shadowService.isForegroundStopped)
 
+            composeRule.onNodeWithText("RESTORE SIZE").assertDoesNotExist()
+            composeRule.onNodeWithText("PUGILISTIC").assertIsDisplayed()
             composeRule.onNodeWithText("WORKOUT COMPLETE").assertIsDisplayed()
             composeRule.onNodeWithText("1 round in the books. Nice work.").assertIsDisplayed()
             composeRule.onNodeWithText("GO AGAIN").assertIsDisplayed()
@@ -215,6 +222,81 @@ class MainActivityTest {
             assertEquals("Workout complete", completion!!.extras.getString(Notification.EXTRA_TITLE))
             assertEquals("1 round complete. Nice work.", completion.extras.getString(Notification.EXTRA_TEXT))
             assertTrue(completion.flags and Notification.FLAG_AUTO_CANCEL != 0)
+        } finally {
+            serviceController.destroy()
+        }
+    }
+
+    @Test
+    fun fullscreenMode_pauseResumeRestoreSizeAndEndWorkflow() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        composeRule.waitForIdle()
+
+        val startIntent = Intent(app, TimerService::class.java).apply {
+            action = "com.pugilistic.timer.action.START_WORKOUT"
+            putExtra("round_seconds", 30)
+            putExtra("warning_seconds", 10)
+            putExtra("countdown_seconds", 0)
+            putExtra("rounds", 2)
+            putExtra("break_seconds", 20)
+        }
+        val serviceController = Robolectric.buildService(TimerService::class.java).create()
+        val service = serviceController.get()
+        try {
+            service.onStartCommand(startIntent, 0, 1)
+            composeRule.waitForIdle()
+
+            val controller = app.container.timerController
+            val shadowService = shadowOf(service)
+            composeRule.onNodeWithText("ROUND 1 OF 2").assertIsDisplayed()
+
+            // Enter full screen.
+            composeRule.onNodeWithContentDescription("Enter full screen").performClick()
+            composeRule.onNodeWithText("RESTORE SIZE").assertIsDisplayed()
+            composeRule.onNodeWithText("PAUSE").assertIsDisplayed()
+            composeRule.onNodeWithText("END").assertIsDisplayed()
+            composeRule.onNodeWithText("PUGILISTIC").assertDoesNotExist()
+            composeRule.onNodeWithText("WORKOUT SETTINGS").assertDoesNotExist()
+
+            // Pause in full screen: Resume takes Pause's place, other controls stay.
+            composeRule.onNodeWithText("PAUSE").performClick()
+            composeRule.waitForIdle()
+            assertTrue(controller.state.value.isPaused)
+            composeRule.onNodeWithText("PAUSED").assertIsDisplayed()
+            composeRule.onNodeWithText("RESUME").assertIsDisplayed()
+            composeRule.onNodeWithText("Round 1 of 2 paused").assertIsDisplayed()
+            composeRule.onNodeWithText("END").assertIsDisplayed()
+            composeRule.onNodeWithText("RESTORE SIZE").assertIsDisplayed()
+
+            // Restore size while paused returns to the regular screen, still paused.
+            composeRule.onNodeWithContentDescription("Restore timer size").performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText("RESTORE SIZE").assertDoesNotExist()
+            composeRule.onNodeWithText("PUGILISTIC").assertIsDisplayed()
+            composeRule.onNodeWithText("PAUSED").assertIsDisplayed()
+            composeRule.onNodeWithText("RESUME").assertIsDisplayed()
+            composeRule.onNodeWithContentDescription("Enter full screen").assertExists()
+
+            // Go full screen again, resume, then end through the confirmation dialog.
+            composeRule.onNodeWithContentDescription("Enter full screen").performClick()
+            composeRule.onNodeWithText("RESTORE SIZE").assertIsDisplayed()
+            composeRule.onNodeWithText("RESUME").performClick()
+            composeRule.waitForIdle()
+            assertFalse(controller.state.value.isPaused)
+
+            composeRule.onNodeWithText("END").performClick()
+            composeRule.onNodeWithText("End this workout?").assertIsDisplayed()
+            composeRule.onNodeWithText("END WORKOUT").performClick()
+            composeRule.waitForIdle()
+
+            // Ending resets the workout and exits full screen automatically.
+            assertEquals(TimerPhase.IDLE, controller.state.value.phase)
+            composeRule.onNodeWithText("RESTORE SIZE").assertDoesNotExist()
+            composeRule.onNodeWithText("READY TO TRAIN").assertIsDisplayed()
+            composeRule.onNodeWithText("PUGILISTIC").assertIsDisplayed()
+            assertTrue(shadowService.isStoppedBySelf)
+            assertTrue(shadowService.isForegroundStopped)
+            assertNull(activeNotification(1001))
         } finally {
             serviceController.destroy()
         }

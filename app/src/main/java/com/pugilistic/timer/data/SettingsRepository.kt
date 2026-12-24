@@ -46,6 +46,7 @@ class SettingsRepository(context: Context) {
             preferences[Keys.ROUNDS] = clean.rounds
             preferences[Keys.BREAK_SECONDS] = clean.breakSeconds
             preferences[Keys.THEME_MODE] = clean.themeMode.storageKey
+            preferences[Keys.ACCENT_COLOR] = clean.accentColor
         }
     }
 
@@ -56,6 +57,7 @@ class SettingsRepository(context: Context) {
         rounds = this[Keys.ROUNDS] ?: AppSettings.Defaults.rounds,
         breakSeconds = this[Keys.BREAK_SECONDS] ?: AppSettings.Defaults.breakSeconds,
         themeMode = ThemeMode.fromStorage(this[Keys.THEME_MODE]),
+        accentColor = this[Keys.ACCENT_COLOR] ?: AppSettings.Defaults.accentColor,
     ).normalized()
 
     private companion object {
@@ -69,5 +71,6 @@ class SettingsRepository(context: Context) {
         val ROUNDS = intPreferencesKey("rounds")
         val BREAK_SECONDS = intPreferencesKey("break_seconds")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val ACCENT_COLOR = intPreferencesKey("accent_color")
     }
 }

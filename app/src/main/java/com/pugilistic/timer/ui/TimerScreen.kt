@@ -1,8 +1,13 @@
 package com.pugilistic.timer.ui
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.os.Build
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -31,6 +36,7 @@ import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -43,6 +49,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -61,7 +69,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pugilistic.timer.R
+import com.pugilistic.timer.data.AccentColors
 import com.pugilistic.timer.data.AppSettings
 import com.pugilistic.timer.data.ThemeMode
 import com.pugilistic.timer.timer.TimerPhase
@@ -82,7 +97,10 @@ fun TimerScreen(
     val colors = MaterialTheme.colorScheme
 
     var showEndDialog by rememberSaveable { mutableStateOf(false) }
+    var showAccentDialog by rememberSaveable { mutableStateOf(false) }
     var askedForNotifications by rememberSaveable { mutableStateOf(false) }
+    var fullscreenRequested by rememberSaveable { mutableStateOf(false) }
+    val isFullscreen = fullscreenRequested && state.isActive
 
     // The launcher is required to show the system dialog on Android 13+.
     // The workout starts immediately either way; if permission is denied the
@@ -113,6 +131,61 @@ fun TimerScreen(
         )
     }
 
+    if (showAccentDialog) {
+        AccentColorDialog(
+            currentColor = settings.accentColor,
+            onDismiss = { showAccentDialog = false },
+            onConfirm = { color ->
+                showAccentDialog = false
+                callbacks.selectAccentColor(color)
+            },
+        )
+    }
+
+    // Full screen only exists while a workout is active. If the workout ends
+    // (finished or reset), drop back to the normal screen automatically.
+    LaunchedEffect(state.isActive) {
+        if (!state.isActive) fullscreenRequested = false
+    }
+
+    BackHandler(enabled = isFullscreen) {
+        fullscreenRequested = false
+    }
+
+    // Hide the system bars and keep the display awake while in full screen;
+    // restore both when leaving, including on Activity disposal or backgrounding.
+    val view = LocalView.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(isFullscreen, lifecycleOwner) {
+        val window = view.context.findActivity()?.window
+        if (window == null) {
+            onDispose { }
+        } else {
+            fun applyImmersive(immersive: Boolean) {
+                val controller = WindowCompat.getInsetsController(window, view)
+                if (immersive) {
+                    controller.systemBarsBehavior =
+                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller.hide(WindowInsetsCompat.Type.systemBars())
+                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                } else {
+                    controller.show(WindowInsetsCompat.Type.systemBars())
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+            }
+
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) applyImmersive(isFullscreen)
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            applyImmersive(isFullscreen)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+                if (isFullscreen) applyImmersive(false)
+            }
+        }
+    }
+
     val scrollState = rememberScrollState()
     LaunchedEffect(state.phase) {
         // Each phase switch is a new screen context (idle -> active -> idle),
@@ -120,53 +193,67 @@ fun TimerScreen(
         scrollState.scrollTo(0)
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.background)
-            .statusBarsPadding(),
-    ) {
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.TopCenter,
+    if (isFullscreen) {
+        FullscreenTimer(
+            settings = settings,
+            state = state,
+            callbacks = callbacks,
+            onRequestEnd = { showEndDialog = true },
+            onRestore = { fullscreenRequested = false },
+            modifier = modifier,
+        )
+    } else {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .background(colors.background)
+                .statusBarsPadding(),
         ) {
-            TopBar(
-                themeMode = settings.themeMode,
-                onThemeSelected = callbacks::selectTheme,
-                modifier = Modifier
-                    .widthIn(max = 600.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 560.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 6.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter,
             ) {
-                TimerHero(
-                    settings = settings,
-                    state = state,
-                    callbacks = callbacks,
-                    onRequestStart = requestStart,
-                    onRequestEnd = { showEndDialog = true },
+                TopBar(
+                    themeMode = settings.themeMode,
+                    accentColor = settings.accentColor,
+                    onThemeSelected = callbacks::selectTheme,
+                    onAccentClick = { showAccentDialog = true },
+                    modifier = Modifier
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
                 )
+            }
 
-                if (state.phase == TimerPhase.IDLE) {
-                    SettingsPanel(settings = settings, callbacks = callbacks)
-                    BackgroundAudioNote()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 560.dp)
+                        .fillMaxWidth()
+                        .verticalScroll(scrollState)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 6.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                ) {
+                    TimerHero(
+                        settings = settings,
+                        state = state,
+                        callbacks = callbacks,
+                        onRequestStart = requestStart,
+                        onRequestEnd = { showEndDialog = true },
+                        onEnterFullscreen = { fullscreenRequested = true },
+                    )
+
+                    if (state.phase == TimerPhase.IDLE) {
+                        SettingsPanel(settings = settings, callbacks = callbacks)
+                        BackgroundAudioNote()
+                    }
                 }
             }
         }
@@ -176,7 +263,9 @@ fun TimerScreen(
 @Composable
 private fun TopBar(
     themeMode: ThemeMode,
+    accentColor: Int,
     onThemeSelected: (ThemeMode) -> Unit,
+    onAccentClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -216,7 +305,39 @@ private fun TopBar(
                 maxLines = 1,
             )
         }
+        AccentButton(accentColor = accentColor, onClick = onAccentClick)
+        Spacer(Modifier.width(8.dp))
         ThemeMenu(themeMode = themeMode, onThemeSelected = onThemeSelected)
+    }
+}
+
+@Composable
+private fun AccentButton(
+    accentColor: Int,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = colors.surfaceContainerHigh,
+        contentColor = colors.primary,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f)),
+        modifier = Modifier
+            .size(44.dp)
+            .semantics {
+                contentDescription =
+                    "Accent color: ${AccentColors.displayName(accentColor)}. Tap to change."
+            },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Rounded.Palette,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(21.dp),
+            )
+        }
     }
 }
 
@@ -391,4 +512,10 @@ private fun themeLabel(mode: ThemeMode): String = when (mode) {
     ThemeMode.SYSTEM -> "System default"
     ThemeMode.LIGHT -> "Light"
     ThemeMode.DARK -> "Dark"
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
