@@ -4,15 +4,19 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import com.pugilistic.timer.data.AccentColors
 import com.pugilistic.timer.data.AppSettings
 import com.pugilistic.timer.data.ThemeMode
 import com.pugilistic.timer.timer.TimerSnapshot
@@ -80,12 +84,22 @@ class TimerScreenTest {
 
         override fun resetDefaults() {
             calls += "resetDefaults"
-            update { AppSettings.Defaults.copy(themeMode = it.themeMode) }
+            update {
+                AppSettings.Defaults.copy(
+                    themeMode = it.themeMode,
+                    accentColor = it.accentColor,
+                )
+            }
         }
 
         override fun selectTheme(mode: ThemeMode) {
             calls += "theme:${mode.name}"
             update { it.copy(themeMode = mode) }
+        }
+
+        override fun selectAccentColor(argb: Int) {
+            calls += "accent:${AccentColors.hex(argb)}"
+            update { it.copy(accentColor = argb) }
         }
 
         private fun update(transform: (AppSettings) -> AppSettings) {
@@ -100,7 +114,10 @@ class TimerScreenTest {
     ) {
         composeRule.setContent {
             val darkTheme = followTheme && callbacks.settings.themeMode == ThemeMode.DARK
-            PugilisticTheme(darkTheme = darkTheme) {
+            PugilisticTheme(
+                darkTheme = darkTheme,
+                accentColor = callbacks.settings.accentColor,
+            ) {
                 TimerScreen(
                     settings = callbacks.settings,
                     state = stateProvider(),
@@ -145,6 +162,8 @@ class TimerScreenTest {
         composeRule.onNodeWithText("Warning backoff").assertExists()
         composeRule.onNodeWithText("Start countdown").assertExists()
         composeRule.onNodeWithContentDescription("Theme: System default. Tap to change.").assertExists()
+        composeRule.onNodeWithContentDescription("Accent color: Red. Tap to change.").assertExists()
+        composeRule.onNodeWithContentDescription("Enter full screen").assertDoesNotExist()
     }
 
     @Test
@@ -423,5 +442,102 @@ class TimerScreenTest {
         composeRule.onNodeWithText("ROUND 12 OF 30").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Round 12 of 30. 0:15 remaining.").assertExists()
         composeRule.onNodeWithText("Clapper in 0:10").assertIsDisplayed()
+    }
+
+    @Test
+    fun accentPicker_appliesPresetAndResetToRed() {
+        val callbacks = FakeCallbacks()
+        setScreen(callbacks, followTheme = true)
+
+        composeRule.onNodeWithContentDescription("Accent color: Red. Tap to change.").performClick()
+        composeRule.onNodeWithText("Accent color").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Red accent").assertIsSelected()
+
+        composeRule.onNodeWithContentDescription("Blue accent").performClick()
+        composeRule.onNodeWithText("DONE").performClick()
+
+        composeRule.onNodeWithContentDescription("Accent color: Blue. Tap to change.").assertExists()
+        assertEquals(listOf("accent:#2563EB"), callbacks.calls)
+
+        // Reopen: Blue is selected; resetting returns to the original red default.
+        composeRule.onNodeWithContentDescription("Accent color: Blue. Tap to change.").performClick()
+        composeRule.onNodeWithContentDescription("Blue accent").assertIsSelected()
+        composeRule.onNodeWithText("RESET TO RED").performClick()
+        composeRule.onNodeWithText("DONE").performClick()
+
+        composeRule.onNodeWithContentDescription("Accent color: Red. Tap to change.").assertExists()
+        assertEquals(listOf("accent:#2563EB", "accent:#D7263D"), callbacks.calls)
+    }
+
+    @Test
+    fun accentPicker_cancelDiscardsDraftSelection() {
+        val callbacks = FakeCallbacks()
+        setScreen(callbacks, followTheme = true)
+
+        composeRule.onNodeWithContentDescription("Accent color: Red. Tap to change.").performClick()
+        composeRule.onNodeWithContentDescription("Purple accent").performClick()
+        composeRule.onNodeWithText("CANCEL").performClick()
+
+        composeRule.onNodeWithContentDescription("Accent color: Red. Tap to change.").assertExists()
+        assertEquals(emptyList<String>(), callbacks.calls)
+
+        composeRule.onNodeWithContentDescription("Accent color: Red. Tap to change.").performClick()
+        composeRule.onNodeWithContentDescription("Red accent").assertIsSelected()
+    }
+
+    @Test
+    fun accentPicker_customHueSliderUpdatesAccent() {
+        val callbacks = FakeCallbacks()
+        setScreen(callbacks, followTheme = true)
+
+        composeRule.onNodeWithContentDescription("Accent color: Red. Tap to change.").performClick()
+        composeRule.onNodeWithContentDescription("Saturation and brightness").assertExists()
+        composeRule.onNodeWithContentDescription("Hue")
+            .performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
+                setProgress(120f)
+            }
+
+        val base = AccentColors.toHsv(AccentColors.DEFAULT_ARGB)
+        val expected = AccentColors.hsvToArgb(120f, base.saturation, base.value)
+        composeRule.onNodeWithText("Custom").assertIsDisplayed()
+        composeRule.onNodeWithText(AccentColors.hex(expected)).assertIsDisplayed()
+
+        composeRule.onNodeWithText("DONE").performClick()
+        composeRule.onNodeWithContentDescription("Accent color: Custom. Tap to change.").assertExists()
+        assertEquals(listOf("accent:${AccentColors.hex(expected)}"), callbacks.calls)
+    }
+
+    @Test
+    fun fullscreen_showsAllControlsAndRestoresToCard() {
+        val callbacks = FakeCallbacks()
+        val timer = startedTimer(countdownSeconds = 0)
+        setScreen(callbacks, stateProvider = { timer.snapshot })
+
+        composeRule.onNodeWithText("PUGILISTIC").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Enter full screen").performClick()
+
+        // Full screen: no app chrome or settings, but timer and all three controls.
+        composeRule.onNodeWithText("RESTORE SIZE").assertIsDisplayed()
+        composeRule.onNodeWithText("PAUSE").assertIsDisplayed()
+        composeRule.onNodeWithText("END").assertIsDisplayed()
+        composeRule.onNodeWithText("ROUND 1 OF 5").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Round 1 of 5. 3:00 remaining.").assertExists()
+        composeRule.onNodeWithText("PUGILISTIC").assertDoesNotExist()
+        composeRule.onNodeWithText("WORKOUT SETTINGS").assertDoesNotExist()
+
+        composeRule.onNodeWithText("PAUSE").performClick()
+        composeRule.onNodeWithText("END").performClick()
+        composeRule.onNodeWithText("End this workout?").assertIsDisplayed()
+        composeRule.onNodeWithText("KEEP GOING").performClick()
+        composeRule.onNodeWithText("End this workout?").assertDoesNotExist()
+        composeRule.onNodeWithText("END").performClick()
+        composeRule.onNodeWithText("END WORKOUT").performClick()
+
+        // Restore size returns to the regular hero card.
+        composeRule.onNodeWithContentDescription("Restore timer size").performClick()
+        composeRule.onNodeWithText("RESTORE SIZE").assertDoesNotExist()
+        composeRule.onNodeWithText("PUGILISTIC").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Enter full screen").assertExists()
+        assertEquals(listOf("pause", "end"), callbacks.calls)
     }
 }

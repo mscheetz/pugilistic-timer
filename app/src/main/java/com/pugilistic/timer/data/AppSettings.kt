@@ -21,6 +21,8 @@ data class AppSettings(
     val rounds: Int = WorkoutConfig.DEFAULT_ROUNDS,
     val breakSeconds: Int = WorkoutConfig.DEFAULT_BREAK_SECONDS,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** User-selectable in-app accent colour; red by default. */
+    val accentColor: Int = AccentColors.DEFAULT_ARGB,
 ) {
     fun toConfig(): WorkoutConfig = WorkoutConfig(
         roundSeconds = roundSeconds,
@@ -39,6 +41,7 @@ data class AppSettings(
             countdownSeconds = config.countdownSeconds,
             rounds = config.rounds,
             breakSeconds = config.breakSeconds,
+            accentColor = AccentColors.normalize(accentColor),
         )
     }
 

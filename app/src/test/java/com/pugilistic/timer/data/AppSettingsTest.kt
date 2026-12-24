@@ -17,6 +17,17 @@ class AppSettingsTest {
         assertEquals(5, defaults.rounds)
         assertEquals(60, defaults.breakSeconds)
         assertEquals(ThemeMode.SYSTEM, defaults.themeMode)
+        assertEquals(AccentColors.DEFAULT_ARGB, defaults.accentColor)
+        assertEquals("Red", AccentColors.displayName(defaults.accentColor))
+    }
+
+    @Test
+    fun accentColor_isForcedOpaqueWhenNormalized() {
+        val transparentBlue = AppSettings(accentColor = 0x002563EB)
+        val normalized = transparentBlue.normalized()
+
+        assertEquals(0xFF2563EB.toInt(), normalized.accentColor)
+        assertEquals("Blue", AccentColors.displayName(normalized.accentColor))
     }
 
     @Test
@@ -79,6 +90,7 @@ class AppSettingsTest {
             rounds = 5,
             breakSeconds = 60,
             themeMode = ThemeMode.DARK,
+            accentColor = 0xFF2563EB.toInt(),
         )
 
         assertEquals(settings, settings.normalized())

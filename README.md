@@ -5,7 +5,9 @@ Android app with Kotlin and Jetpack Compose (Material 3).
 
 The app is a single-screen experience: a large circular countdown with
 phase-coloured accents, and a workout-settings card that appears whenever the
-timer is idle.
+timer is idle. While a workout is active it can expand into a distraction-free
+full-screen timer with Pause, End, and Restore size controls, and the red accent
+colour can be changed to any preset or custom colour.
 
 ## Features
 
@@ -23,14 +25,23 @@ timer is idle.
   whatever music or podcast is already running.
 - **Pause / Resume** — available in the countdown, round, and rest phases, from
   the app or from the notification.
+- **Full-screen timer** — while a workout is active, the expand button in the
+  hero card switches to an immersive full-screen timer (portrait or landscape)
+  filled with the chosen accent colour, with system bars hidden, the screen
+  kept awake, and large Pause/Resume, End, and Restore size controls always
+  available.
+- **Accent colour picker** — the red accent is the default; the palette button
+  in the header opens eight presets plus a custom HSV picker (saturation /
+  brightness panel and hue slider). The chosen colour is saved and automatically
+  tuned for readable contrast in light and dark themes.
 - **Background operation** — a `mediaPlayback` foreground service, a partial
   wake lock while the clock is running, and an ongoing notification with
   Pause/Resume and End actions. A silent completion notification is posted when
   the workout finishes.
 - **Light / Dark / System theme** — defaults to System and is switchable from
   the theme button in the header.
-- **Persistent settings** — round preferences and theme are stored with
-  Preferences DataStore.
+- **Persistent settings** — round preferences, theme, and accent colour are
+  stored with Preferences DataStore.
 - **Boxing-glove branding** — the adaptive launcher icon, in-app header mark,
   and notification small icon all use a boxing glove.
 - **No setup friction** — sane defaults, one tap to start, and a confirmation
@@ -68,7 +79,22 @@ These are the places where the specification left room for interpretation:
   on top of the bell.
 - **Settings are locked during an active or completed workout.** They return
   after ending the workout or choosing *Adjust settings* on the completion
-  screen.
+  screen. The theme and accent-colour pickers stay in the header, so appearance
+  can still be changed while a workout is active.
+- **Full screen is a view mode, not a new timer.** Entering or restoring size
+  never affects the clock, audio cues, notification, or wake lock. Pausing keeps
+  full screen active (showing Resume). Back, Restore size, ending the workout,
+  or the workout finishing returns to the normal screen. System bars are hidden
+  and the screen is kept awake only while full screen is active.
+- **Accent colour changes the in-app accent, not the launcher icon.** Red
+  (`#D7263D` picker default) keeps the original hand-tuned light/dark red
+  palette. Other picks derive a darker light-theme variant and a brighter
+  dark-theme variant so they stay readable on each background; countdown gold,
+  rest teal, finished green, and paused grey remain phase-specific colours in
+  the regular view. In full-screen mode the chosen accent fills the entire
+  background, and the timer, badge, ring, and controls automatically switch to
+  the contrasting `onPrimary` colour (with the Pause/Resume button inverted).
+  The launcher and notification icons stay boxing-glove red.
 - **Audio mixes, it does not take focus.** Cues use `USAGE_MEDIA` without
   requesting audio focus, so music keeps playing. Cue volume follows the
   device's media volume. No sound plays during countdown ticks.
@@ -87,6 +113,7 @@ app/src/main/java/com/pugilistic/timer/
 ├── PugilisticApp.kt            Application + manual dependency container
 ├── MainActivity.kt             Edge-to-edge Compose host + splash screen
 ├── data/
+│   ├── AccentColors.kt         Accent presets, HSV + WCAG contrast helpers
 │   ├── AppSettings.kt          Preferences model, defaults, normalisation
 │   └── SettingsRepository.kt   Preferences DataStore persistence
 ├── timer/
@@ -98,15 +125,21 @@ app/src/main/java/com/pugilistic/timer/
 └── ui/
     ├── MainViewModel.kt        Optimistic settings state + timer actions
     ├── TimerCallbacks.kt       UI-to-ViewModel callback interface
-    ├── TimerScreen.kt          Root screen, top bar, theme menu, dialogs
+    ├── TimerScreen.kt          Root screen, top bar, theme/accent menus, dialogs
     ├── TimerHero.kt            Ring, phase badge, round pips, action buttons
+    ├── FullscreenTimer.kt      Immersive timer view + Pause/End/Restore controls
+    ├── AccentColorDialog.kt    Preset swatches + custom HSV colour picker
     ├── SettingsPanel.kt        Grouped workout settings card
     └── PugilisticTheme.kt      Material 3 colour schemes + typography
 app/src/main/res/
 ├── raw/                        Synthesised bell.wav and clapper.wav
 ├── font/                       Barlow Condensed (SIL OFL)
 └── drawable/, mipmap-anydpi/   Boxing-glove launcher icon + notification icons
+docs/
+├── PUBLISHING.md               Google Play and F-Droid publishing guide
+└── requirements/               Original product specification
 scripts/generate_sounds.py      Reproducible stdlib-only sound synthesis
+LICENSE                         MIT (project code)
 licenses/BarlowCondensed-OFL.txt
 licenses/PhosphorIcons-LICENSE.txt
 ```
@@ -161,23 +194,34 @@ When that file exists, Gradle automatically signs the release build with it
 instead of the debug key. Keep the keystore and passwords backed up: Android
 requires future updates to be signed with the same key.
 
+For step-by-step Google Play (AAB, signing, store listing, data safety) and
+F-Droid (metadata, submission, signing) instructions, see
+[`docs/PUBLISHING.md`](docs/PUBLISHING.md).
+
 ## Testing
 
-51 JVM tests cover the app without needing an emulator:
+65 JVM tests cover the app without needing an emulator:
 
 - `WorkoutTimerTest` (19) — countdown/round/break sequencing, exact cue counts,
   clapper-once semantics, zero countdown/rest, overshoot across boundaries,
   pause/resume, reset/silence, settings sanitisation, and final-round behaviour.
 - `TimeFormatTest` (4) — rounding, padding, hour rollover, negative guards.
-- `AppSettingsTest` (6) — spec defaults, normalisation, theme storage keys.
-- `SettingsRepositoryTest` (3) — DataStore defaults, field round-trip, clamping.
-- `TimerScreenTest` (13) — Compose UI rendered under Robolectric: idle defaults,
-  every settings control, disabled boundaries, theme menu, each timer phase,
-  end-workout confirmation, and completion actions.
-- `MainActivityTest` (6) — real `MainActivity` + `MainViewModel` + `TimerService`:
+- `AppSettingsTest` (7) — spec defaults, normalisation, theme storage keys,
+  accent-colour normalisation.
+- `AccentColorsTest` (8) — default red and presets, HSV conversion round-trips,
+  WCAG contrast math, best text-on-colour choice, and readable light/dark
+  accent derivation for every preset plus custom colours.
+- `SettingsRepositoryTest` (3) — DataStore defaults, full field round-trip
+  (including accent colour), clamping.
+- `TimerScreenTest` (17) — Compose UI rendered under Robolectric: idle defaults,
+  every settings control, disabled boundaries, theme menu, accent picker
+  presets/reset/cancel/custom hue, full-screen controls and restore size, each
+  timer phase, end-workout confirmation, and completion actions.
+- `MainActivityTest` (7) — real `MainActivity` + `MainViewModel` + `TimerService`:
   start intent, foreground notification and actions, wake lock acquisition and
-  release, notification Pause/Resume/End, finishing a workout on a simulated
-  clock, completion notification, and settings flow-through.
+  release, notification Pause/Resume/End, full-screen with live pause/resume/
+  restore/auto-exit, finishing a workout on a simulated clock, completion
+  notification, and settings flow-through.
 
 Robolectric downloads its Android framework runtime jar on first use, so the
 first test run needs network access (or a warm Gradle/Robolectric cache).
@@ -196,3 +240,7 @@ The UI uses Barlow Condensed, bundled under the SIL Open Font License; see
 
 The launcher icon, header mark, and notification small icon use the Phosphor
 Icons "boxing-glove" glyph (MIT); see `licenses/PhosphorIcons-LICENSE.txt`.
+
+Pugilistic Timer's own source is MIT licensed; see [`LICENSE`](LICENSE).
+Publishing instructions for Google Play and F-Droid are in
+[`docs/PUBLISHING.md`](docs/PUBLISHING.md).

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -45,8 +46,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pugilistic.timer.data.AppSettings
@@ -55,11 +58,12 @@ import com.pugilistic.timer.timer.TimerSnapshot
 import com.pugilistic.timer.timer.formatDuration
 import com.pugilistic.timer.timer.formatRemaining
 
-private const val MAX_VISIBLE_PIPS = 10
+internal const val MAX_VISIBLE_PIPS = 10
 
 /**
  * The centerpiece card: phase badge, circular countdown, round pips, a short
- * coaching line, and the primary action(s) for the current phase.
+ * coaching line, and the primary action(s) for the current phase. While a
+ * workout is active, an expand button offers the distraction-free full screen.
  */
 @Composable
 fun TimerHero(
@@ -68,6 +72,7 @@ fun TimerHero(
     callbacks: TimerCallbacks,
     onRequestStart: () -> Unit,
     onRequestEnd: () -> Unit,
+    onEnterFullscreen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -107,7 +112,19 @@ fun TimerHero(
                 .padding(horizontal = 20.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            PhaseBadge(text = badgeText, accent = accent)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                PhaseBadge(
+                    text = badgeText,
+                    accent = accent,
+                    modifier = Modifier.align(Alignment.Center),
+                )
+                if (isActive) {
+                    FullscreenIconButton(
+                        onClick = onEnterFullscreen,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
+                }
+            }
 
             Spacer(Modifier.height(16.dp))
 
@@ -219,8 +236,13 @@ fun TimerHero(
 }
 
 @Composable
-private fun PhaseBadge(text: String, accent: Color) {
+internal fun PhaseBadge(
+    text: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
     Surface(
+        modifier = modifier,
         shape = RoundedCornerShape(50),
         color = accent.copy(alpha = 0.14f),
         contentColor = accent,
@@ -244,6 +266,32 @@ private fun PhaseBadge(text: String, accent: Color) {
                     letterSpacing = 1.8.sp,
                 ),
                 maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FullscreenIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = colors.surfaceContainerHigh,
+        contentColor = colors.onSurface,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f)),
+        modifier = modifier
+            .size(40.dp)
+            .semantics { contentDescription = "Enter full screen" },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Rounded.Fullscreen,
+                contentDescription = null,
+                modifier = Modifier.size(21.dp),
             )
         }
     }
@@ -345,9 +393,13 @@ private fun TimerRing(
 }
 
 @Composable
-private fun RoundPips(state: TimerSnapshot, accent: Color) {
+internal fun RoundPips(
+    state: TimerSnapshot,
+    accent: Color,
+    trackColor: Color? = null,
+) {
     val total = state.totalRounds
-    val trackColor = LocalTimerPalette.current.ringTrack
+    val pipTrackColor = trackColor ?: LocalTimerPalette.current.ringTrack
     val completed = when (state.phase) {
         TimerPhase.ROUND -> state.round - 1
         TimerPhase.BREAK -> state.round
@@ -368,28 +420,33 @@ private fun RoundPips(state: TimerSnapshot, accent: Color) {
                     .height(8.dp)
                     .width(if (isCurrent) 22.dp else 8.dp)
                     .clip(CircleShape)
-                    .background(if (isDone || isCurrent) accent else trackColor),
+                    .background(if (isDone || isCurrent) accent else pipTrackColor),
             )
         }
     }
 }
 
 @Composable
-private fun PrimaryActionButton(
+internal fun PrimaryActionButton(
     text: String,
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    minHeight: Dp = 58.dp,
+    containerColor: Color? = null,
+    contentColor: Color? = null,
 ) {
+    val resolvedContainer = containerColor ?: MaterialTheme.colorScheme.primary
+    val resolvedContent = contentColor ?: MaterialTheme.colorScheme.onPrimary
     Button(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 58.dp),
+            .heightIn(min = minHeight),
         shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
+            containerColor = resolvedContainer,
+            contentColor = resolvedContent,
         ),
         contentPadding = PaddingValues(horizontal = 24.dp),
     ) {
@@ -411,7 +468,7 @@ private fun PrimaryActionButton(
 }
 
 @Composable
-private fun phaseAccent(state: TimerSnapshot, palette: TimerPalette): Color = when {
+internal fun phaseAccent(state: TimerSnapshot, palette: TimerPalette): Color = when {
     state.phase == TimerPhase.FINISHED -> palette.complete
     state.isPaused -> palette.paused
     else -> when (state.phase) {
@@ -423,7 +480,7 @@ private fun phaseAccent(state: TimerSnapshot, palette: TimerPalette): Color = wh
     }
 }
 
-private fun phaseBadgeText(state: TimerSnapshot): String = when (state.phase) {
+internal fun phaseBadgeText(state: TimerSnapshot): String = when (state.phase) {
     TimerPhase.IDLE -> "READY TO TRAIN"
     TimerPhase.COUNTDOWN -> if (state.isPaused) "PAUSED" else "GET READY"
     TimerPhase.ROUND -> if (state.isPaused) "PAUSED" else "ROUND ${state.round} OF ${state.totalRounds}"
@@ -431,7 +488,7 @@ private fun phaseBadgeText(state: TimerSnapshot): String = when (state.phase) {
     TimerPhase.FINISHED -> "WORKOUT COMPLETE"
 }
 
-private fun timerCaption(state: TimerSnapshot): String {
+internal fun timerCaption(state: TimerSnapshot): String {
     if (state.isActive && state.isPaused) return "PAUSED"
     return when (state.phase) {
         TimerPhase.IDLE -> "ROUND LENGTH"
@@ -442,7 +499,7 @@ private fun timerCaption(state: TimerSnapshot): String {
     }
 }
 
-private fun statusLine(settings: AppSettings, state: TimerSnapshot): String = when (state.phase) {
+internal fun statusLine(settings: AppSettings, state: TimerSnapshot): String = when (state.phase) {
     TimerPhase.IDLE -> idleSummary(settings)
 
     TimerPhase.COUNTDOWN -> if (state.isPaused) {
@@ -498,7 +555,7 @@ private fun roundStatus(state: TimerSnapshot): String {
     }
 }
 
-private fun timerDescription(settings: AppSettings, state: TimerSnapshot, timeText: String): String {
+internal fun timerDescription(settings: AppSettings, state: TimerSnapshot, timeText: String): String {
     val pausedSuffix = if (state.isActive && state.isPaused) " Paused." else ""
     return when (state.phase) {
         TimerPhase.IDLE -> {

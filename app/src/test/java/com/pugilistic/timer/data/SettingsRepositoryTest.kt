@@ -38,6 +38,7 @@ class SettingsRepositoryTest {
             rounds = 8,
             breakSeconds = 45,
             themeMode = ThemeMode.DARK,
+            accentColor = 0xFF2563EB.toInt(),
         )
 
         repository.save(custom)
@@ -47,7 +48,11 @@ class SettingsRepositoryTest {
 
         assertEquals(custom, loaded)
 
-        val withLightTheme = custom.copy(themeMode = ThemeMode.LIGHT, rounds = 3)
+        val withLightTheme = custom.copy(
+            themeMode = ThemeMode.LIGHT,
+            rounds = 3,
+            accentColor = 0xFFDB2777.toInt(),
+        )
         repository.save(withLightTheme)
         val reloaded = withTimeout(5_000L) {
             repository.settings.first { it.themeMode == ThemeMode.LIGHT }

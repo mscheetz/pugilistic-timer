@@ -85,12 +85,19 @@ class MainViewModel(private val container: AppContainer) : ViewModel(), TimerCal
 
     override fun resetDefaults() {
         updateSettings { current ->
-            AppSettings.Defaults.copy(themeMode = current.themeMode)
+            AppSettings.Defaults.copy(
+                themeMode = current.themeMode,
+                accentColor = current.accentColor,
+            )
         }
     }
 
     override fun selectTheme(mode: ThemeMode) {
         updateSettings { it.copy(themeMode = mode) }
+    }
+
+    override fun selectAccentColor(argb: Int) {
+        updateSettings { it.copy(accentColor = argb) }
     }
 
     private fun updateSettings(transform: (AppSettings) -> AppSettings) {

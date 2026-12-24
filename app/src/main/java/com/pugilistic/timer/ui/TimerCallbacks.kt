@@ -17,4 +17,5 @@ interface TimerCallbacks {
     fun adjustBreak(deltaSeconds: Int)
     fun resetDefaults()
     fun selectTheme(mode: ThemeMode)
+    fun selectAccentColor(argb: Int)
 }

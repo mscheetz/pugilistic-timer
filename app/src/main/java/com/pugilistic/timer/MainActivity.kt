@@ -33,7 +33,10 @@ class MainActivity : ComponentActivity() {
             val timerState by viewModel.timerState.collectAsStateWithLifecycle()
             val darkTheme = shouldUseDarkTheme(settings.themeMode)
 
-            PugilisticTheme(darkTheme = darkTheme) {
+            PugilisticTheme(
+                darkTheme = darkTheme,
+                accentColor = settings.accentColor,
+            ) {
                 val view = LocalView.current
                 SideEffect {
                     val window = (view.context as? Activity)?.window ?: return@SideEffect
