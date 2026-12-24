@@ -44,8 +44,9 @@ colour can be changed to any preset or custom colour.
   the theme button in the header.
 - **Persistent settings** — round preferences, theme, and accent colour are
   stored with Preferences DataStore.
-- **Boxing-glove branding** — the adaptive launcher icon, in-app header mark,
-  and notification small icon all use a boxing glove.
+- **Boxing-glove branding** — the adaptive launcher icon and in-app header mark
+  pair a boxing glove with a stopwatch; the notification small icon uses the
+  same mark.
 - **No setup friction** — sane defaults, one tap to start, and a confirmation
   before ending an active workout.
 
@@ -96,7 +97,7 @@ These are the places where the specification left room for interpretation:
   the regular view. In full-screen mode the chosen accent fills the entire
   background, and the timer, badge, ring, and controls automatically switch to
   the contrasting `onPrimary` colour (with the Pause/Resume button inverted).
-  The launcher and notification icons stay boxing-glove red.
+  The launcher and notification icons keep their red brand colour.
 - **Audio mixes, it does not take focus.** Cues use `USAGE_MEDIA` without
   requesting audio focus, so music keeps playing. Cue volume follows the
   device's media volume. No sound plays during countdown ticks.
@@ -136,7 +137,7 @@ app/src/main/java/com/pugilistic/timer/
 app/src/main/res/
 ├── raw/                        Synthesised bell.wav and clapper.wav
 ├── font/                       Barlow Condensed (SIL OFL)
-└── drawable/, mipmap-anydpi/   Boxing-glove launcher icon + notification icons
+└── drawable*/, mipmap-anydpi/  Glove + stopwatch launcher/header/notification icons
 docs/
 ├── PUBLISHING.md               Google Play, F-Droid, and Apple App Store guide
 └── requirements/               Original product specification
@@ -284,6 +285,8 @@ swift test        # 43 tests on macOS or Linux with Swift 5.9+
 The iOS icon assets live at
 `ios/PugilisticTimer/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`
 (launcher) and `.../BoxingGlove.imageset/boxing_glove.pdf` (in-app header mark).
+Store-ready icons, feature graphics, screenshots, listing copy, and metadata are
+under `docs/publish-artifacts/`.
 
 ## Testing
 
@@ -339,8 +342,9 @@ python3 scripts/generate_sounds.py
 The UI uses Barlow Condensed, bundled under the SIL Open Font License; see
 `licenses/BarlowCondensed-OFL.txt`.
 
-The launcher icon, header mark, and notification small icon use the Phosphor
-Icons "boxing-glove" glyph (MIT); see `licenses/PhosphorIcons-LICENSE.txt`.
+The launcher icon, in-app header mark, and notification small icon use original
+glove-and-stopwatch artwork. `licenses/PhosphorIcons-LICENSE.txt` is retained
+for historical attribution.
 
 Pugilistic Timer's own source is MIT licensed; see [`LICENSE`](LICENSE).
 Publishing instructions for Google Play and F-Droid are in

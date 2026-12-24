@@ -1,0 +1,39 @@
+# F-Droid metadata for metadata/com.pugilistic.timer.yml in the fdroiddata repository.
+# Replace <your-support-email> before submitting. Adjust commit/version fields
+# for later releases; keep them matching the git tag and app/build.gradle.kts.
+Categories:
+  - Sports & Health
+License: MIT
+AuthorName: Scheetz
+AuthorEmail: <your-support-email>
+AuthorWebSite: https://github.com/mscheetz/pugilistic-timer
+SourceCode: https://github.com/mscheetz/pugilistic-timer
+IssueTracker: https://github.com/mscheetz/pugilistic-timer/issues
+
+Summary: Boxing round timer with background audio and full-screen mode
+Description: |
+  Pugilistic Timer is a focused round timer for boxing and combat-sport
+  training. Configure round length, warning backoff, start countdown, rounds,
+  and rest between rounds. Bells and a wooden clapper signal each phase while
+  your music keeps playing.
+
+  Pause or resume from the app or notification, switch to a large full-screen
+  timer with Pause, End, and Restore size controls, pick an accent colour, and
+  choose light, dark, or system theme. No ads, tracking, accounts, or internet
+  permission.
+
+RepoType: git
+Repo: https://github.com/mscheetz/pugilistic-timer.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    commit: v1.0.0
+    gradle:
+      - assembleRelease
+    output: app/build/outputs/apk/release/app-release.apk
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1
