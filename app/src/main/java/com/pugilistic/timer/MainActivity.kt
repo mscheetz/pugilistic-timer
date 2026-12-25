@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
+            val savedConfigs by viewModel.savedConfigs.collectAsStateWithLifecycle()
             val timerState by viewModel.timerState.collectAsStateWithLifecycle()
             val darkTheme = shouldUseDarkTheme(settings.themeMode)
 
@@ -50,6 +51,7 @@ class MainActivity : ComponentActivity() {
                     settings = settings,
                     state = timerState,
                     callbacks = viewModel,
+                    savedConfigs = savedConfigs,
                 )
             }
         }

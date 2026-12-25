@@ -48,7 +48,7 @@ Features:
 | --- | --- | --- | --- |
 | App icon | `app-icon-512.png` | 512 × 512 PNG, 32-bit RGBA (opaque) | Red `#A10000` background with white glove + stopwatch mark |
 | Feature graphic | `feature-graphic-1024x500.png` | 1024 × 500 PNG, opaque RGB | Brand red background, mark, title, tagline |
-| Phone screenshots | `screenshots/phone/01-…` through `05-…` | 1648 × 2928 PNG (9:16) | 5 screens: idle light, active round dark, full-screen red, full-screen custom accent, accent picker |
+| Phone screenshots | `screenshots/phone/01-…` through `06-…` | 1648 × 2928 PNG (9:16) | 6 screens: idle light, active round dark, full-screen red, full-screen custom accent, accent picker, saved configurations |
 
 Recommended screenshot captions (optional in Play Console):
 
@@ -57,6 +57,7 @@ Recommended screenshot captions (optional in Play Console):
 3. `03-fullscreen-red.png` — Distraction-free full-screen timer
 4. `04-fullscreen-custom-accent.png` — Pick any accent colour, even full screen
 5. `05-accent-color-picker.png` — Preset colours or a custom hue
+6. `06-saved-configs.png` — Save named setups for Jump Roping, Heavy Bag, and Grappling
 
 A 30-second preview video and 7-inch / 10-inch tablet screenshots are optional.
 The phone screenshots above meet Play's 16:9 / 9:16 320–3840 px requirement.

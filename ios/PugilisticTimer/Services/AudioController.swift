@@ -9,6 +9,10 @@ import UIKit
 /// layer on top. Between cues a looping silent player keeps the app alive in
 /// the background under the `audio` background mode.
 final class AudioController {
+    /// Controlled by TimerStore from persisted settings.
+    var soundEnabled = true
+    var vibrationEnabled = false
+
     private let bellData: Data?
     private let clapperData: Data?
     private let silenceData: Data?
@@ -137,11 +141,21 @@ final class AudioController {
     // MARK: - Cues
 
     func playBell(strikes: Int) {
-        playSequence(strikes: strikes, gap: 0.42, data: bellData, volume: 1.0)
+        if soundEnabled {
+            playSequence(strikes: strikes, gap: 0.42, data: bellData, volume: 1.0)
+        }
+        if vibrationEnabled {
+            vibrate(style: strikes >= 3 ? .heavy : .medium)
+        }
     }
 
     func playClapper(strikes: Int) {
-        playSequence(strikes: strikes, gap: 0.125, data: clapperData, volume: 0.95)
+        if soundEnabled {
+            playSequence(strikes: strikes, gap: 0.125, data: clapperData, volume: 0.95)
+        }
+        if vibrationEnabled {
+            vibrate(style: .light)
+        }
     }
 
     /// Stops ringing sounds and cancels strikes that have not played yet.
@@ -150,6 +164,12 @@ final class AudioController {
         pendingStrikes.removeAll()
         activePlayers.forEach { $0.stop() }
         activePlayers.removeAll()
+    }
+
+    private func vibrate(style: UIImpactFeedbackGenerator.FeedbackStyle) {
+        let generator = UIImpactFeedbackGenerator(style: style)
+        generator.prepare()
+        generator.impactOccurred()
     }
 
     private func playSequence(strikes: Int, gap: TimeInterval, data: Data?, volume: Float) {

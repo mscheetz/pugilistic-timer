@@ -23,6 +23,10 @@ data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** User-selectable in-app accent colour; red by default. */
     val accentColor: Int = AccentColors.DEFAULT_ARGB,
+    /** Whether bell/clapper sound cues play; on by default. */
+    val soundEnabled: Boolean = true,
+    /** Whether the device vibrates on sound cues; off by default. */
+    val vibrationEnabled: Boolean = false,
 ) {
     fun toConfig(): WorkoutConfig = WorkoutConfig(
         roundSeconds = roundSeconds,
@@ -30,6 +34,8 @@ data class AppSettings(
         countdownSeconds = countdownSeconds,
         rounds = rounds,
         breakSeconds = breakSeconds,
+        soundEnabled = soundEnabled,
+        vibrationEnabled = vibrationEnabled,
     ).sanitized()
 
     /** Clamps values and re-applies dependent limits (e.g. warning < round). */
@@ -42,6 +48,8 @@ data class AppSettings(
             rounds = config.rounds,
             breakSeconds = config.breakSeconds,
             accentColor = AccentColors.normalize(accentColor),
+            soundEnabled = config.soundEnabled,
+            vibrationEnabled = config.vibrationEnabled,
         )
     }
 

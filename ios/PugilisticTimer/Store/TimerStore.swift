@@ -7,6 +7,7 @@ import SwiftUI
 /// happen on the main thread.
 final class TimerStore: ObservableObject {
     @Published private(set) var settings: AppSettings
+    @Published private(set) var savedConfigs: [SavedTimerConfig]
     @Published private(set) var snapshot: TimerSnapshot
 
     private let settingsStore: SettingsStore
@@ -28,6 +29,9 @@ final class TimerStore: ObservableObject {
 
         let loaded = settingsStore.load()
         self.settings = loaded
+        self.savedConfigs = settingsStore.loadSavedConfigs()
+        audio.soundEnabled = loaded.soundEnabled
+        audio.vibrationEnabled = loaded.vibrationEnabled
 
         let engine = WorkoutTimer(
             initialConfig: loaded.toConfig(),
@@ -119,6 +123,14 @@ final class TimerStore: ObservableObject {
         updateSettings { $0.accentColor = argb }
     }
 
+    func setSoundsEnabled(_ enabled: Bool) {
+        updateSettings { $0.soundEnabled = enabled }
+    }
+
+    func setVibrationEnabled(_ enabled: Bool) {
+        updateSettings { $0.vibrationEnabled = enabled }
+    }
+
     func resetDefaults() {
         updateSettings { current in
             var next = AppSettings.defaults
@@ -128,12 +140,51 @@ final class TimerStore: ObservableObject {
         }
     }
 
+    // MARK: - Saved timer configurations
+
+    func saveCurrentConfig(named rawName: String) {
+        let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+
+        let existing = savedConfigs.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+        let saved = SavedTimerConfig.from(
+            settings: settings,
+            name: name,
+            id: existing?.id ?? UUID().uuidString
+        )
+        var updated = savedConfigs
+        if let existing, let index = updated.firstIndex(where: { $0.id == existing.id }) {
+            updated[index] = saved
+        } else {
+            updated.append(saved)
+        }
+        persistSavedConfigs(updated)
+    }
+
+    func applySavedConfig(_ id: String) {
+        guard let config = savedConfigs.first(where: { $0.id == id }) else { return }
+        updateSettings { config.applying(to: $0) }
+    }
+
+    func deleteSavedConfig(_ id: String) {
+        let updated = savedConfigs.filter { $0.id != id }
+        guard updated.count != savedConfigs.count else { return }
+        persistSavedConfigs(updated)
+    }
+
+    private func persistSavedConfigs(_ configs: [SavedTimerConfig]) {
+        savedConfigs = configs
+        settingsStore.saveSavedConfigs(configs)
+    }
+
     private func updateSettings(_ transform: (AppSettings) -> AppSettings) {
         let current = settings
         let updated = transform(current).normalized()
         guard updated != current else { return }
 
         settings = updated
+        audio.soundEnabled = updated.soundEnabled
+        audio.vibrationEnabled = updated.vibrationEnabled
         if timer.snapshot.phase == .idle {
             timer.updateIdleConfig(updated.toConfig())
             snapshot = timer.snapshot

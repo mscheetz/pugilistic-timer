@@ -23,6 +23,14 @@ colour can be changed to any preset or custom colour.
 - **Rounds** — default `5`; adjustable from `1` to `30`.
 - **Rest between rounds** — default `1:00`; adjustable in `15s` steps
   (`0:00`–`10:00`, including back-to-back rounds).
+- **Sound and vibration** — sound cues are on by default and can be turned off;
+  optional vibration feedback is off by default and can be turned on. Both
+  choices are persisted and included in saved configurations.
+- **Saved timer configurations** — save the current round length, rounds, rest,
+  backoff, start countdown, accent colour, sound, and vibration settings under a
+  name. Saved configurations are listed below the settings card and can be
+  loaded with a tap or deleted individually. The most recently used
+  configuration is restored automatically on launch.
 - **Sound cues** — synthesized bell and wooden clapper that play alongside
   whatever music or podcast is already running.
 - **Pause / Resume** — available in the countdown, round, and rest phases, from
@@ -42,8 +50,9 @@ colour can be changed to any preset or custom colour.
   the workout finishes.
 - **Light / Dark / System theme** — defaults to System and is switchable from
   the theme button in the header.
-- **Persistent settings** — round preferences, theme, and accent colour are
-  stored with Preferences DataStore.
+- **Persistent settings** — round preferences, theme, accent colour, sound,
+  vibration, and saved timer configurations are stored with Preferences
+  DataStore.
 - **Boxing-glove branding** — the adaptive launcher icon and in-app header mark
   pair a boxing glove with a stopwatch; the notification small icon uses the
   same mark.
@@ -84,6 +93,16 @@ These are the places where the specification left room for interpretation:
   after ending the workout or choosing *Adjust settings* on the completion
   screen. The theme and accent-colour pickers stay in the header, so appearance
   can still be changed while a workout is active.
+- **Saved configurations are snapshots, not live links.** Loading a saved
+  configuration copies its workout values, accent colour, sound, and vibration
+  settings into the current settings while keeping the current light/dark theme
+  choice. Saving under an existing name (case-insensitive) updates that saved
+  entry. The current settings always persist automatically, so the most
+  recently used configuration (saved, loaded, or hand-edited) is restored on
+  the next launch.
+- **Sound and vibration are independent.** Turning sounds off mutes the bell
+  and clapper cues without stopping the workout; turning vibration on adds
+  haptic feedback for those same cues on both platforms.
 - **Full screen is a view mode, not a new timer.** Entering or restoring size
   never affects the clock, audio cues, notification, or wake lock. Pausing keeps
   full screen active (showing Resume). Back, Restore size, ending the workout,
@@ -118,12 +137,15 @@ app/src/main/java/com/pugilistic/timer/
 ├── data/
 │   ├── AccentColors.kt         Accent presets, HSV + WCAG contrast helpers
 │   ├── AppSettings.kt          Preferences model, defaults, normalisation
+│   ├── SavedTimerConfig.kt     Named reusable timer configuration model
+│   ├── SavedConfigCodec.kt     JSON codec for saved configurations
 │   └── SettingsRepository.kt   Preferences DataStore persistence
 ├── timer/
 │   ├── WorkoutTimer.kt         Pure, clock-agnostic workout state machine
 │   ├── TimeFormat.kt           M:SS / H:MM:SS formatting helpers
 │   ├── TimerController.kt      Process-wide controller + 50 ms ticker
 │   ├── SoundPlayer.kt          SoundPool player for bell/clapper sequences
+│   ├── Haptics.kt              Android vibration feedback for sound cues
 │   └── TimerService.kt         Foreground service, notification, wake lock
 └── ui/
     ├── MainViewModel.kt        Optimistic settings state + timer actions
@@ -133,6 +155,7 @@ app/src/main/java/com/pugilistic/timer/
     ├── FullscreenTimer.kt      Immersive timer view + Pause/End/Restore controls
     ├── AccentColorDialog.kt    Preset swatches + custom HSV colour picker
     ├── SettingsPanel.kt        Grouped workout settings card
+    ├── SavedConfigsCard.kt     Saved timer list + save dialog
     └── PugilisticTheme.kt      Material 3 colour schemes + typography
 app/src/main/res/
 ├── raw/                        Synthesised bell.wav and clapper.wav
@@ -148,13 +171,13 @@ ios/
 ├── Package.swift               SwiftPM tests for the shared Core logic
 ├── PugilisticTimer/
 │   ├── App/                    App entry point + shared UI copy helpers
-│   ├── Core/                   Timer engine, settings, accent math, formatting
+│   ├── Core/                   Timer engine, settings, saved configs, accent math, formatting
 │   ├── Services/               AVAudioSession cues/keep-alive + notifications
 │   ├── Store/                  TimerStore observable + ticker + lifecycle
 │   ├── Theme/                  Light/dark palettes, fonts, accent derivation
 │   ├── Views/                  Root, hero, full-screen, settings, colour picker
 │   └── Resources/              Info.plist, fonts, sounds, Assets.xcassets
-└── Tests/PugilisticTimerCoreTests/  43 Swift core-logic tests
+└── Tests/PugilisticTimerCoreTests/  49 Swift core-logic tests
 LICENSE                         MIT (project code)
 licenses/BarlowCondensed-OFL.txt
 licenses/PhosphorIcons-LICENSE.txt
@@ -188,27 +211,109 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk` and the
 release APK to `app/build/outputs/apk/release/app-release.apk`.
 
-### Release signing
+### Rebuilding the Android release APK (full instructions)
 
-Android refuses to install unsigned APKs. By default `assembleRelease` signs
-the release build with the local debug key, which keeps it installable and lets
-it upgrade an installed debug build in place. That is fine for personal
-installs and testing.
+Follow these steps from the repository root whenever you change the Android
+app and need a fresh release APK.
 
-For a Play Store or otherwise permanent release key, generate a keystore, keep
-it outside version control, and create a git-ignored `keystore.properties` in
-the project root:
+#### 1. Check the prerequisites
 
-```properties
-storeFile=keystore/pugilistic-release.jks
-storePassword=your-store-password
-keyAlias=pugilistic
-keyPassword=your-key-password
+- Install **JDK 17 or newer**. Verify with `java -version`.
+- Install **Android SDK Platform 35** and **Build-Tools 35.0.0**. You can
+  install them through Android Studio's SDK Manager or `sdkmanager`.
+- Point Gradle at the SDK. Android Studio creates `local.properties`
+  automatically; otherwise create it in the repository root with:
+
+  ```properties
+  sdk.dir=/absolute/path/to/Android/Sdk
+  ```
+
+  On Windows use forward slashes (for example
+  `sdk.dir=C:/Users/you/AppData/Local/Android/Sdk`).
+
+#### 2. Choose the signing key
+
+Android refuses to install unsigned APKs. There are two options:
+
+- **Quick/local release build (default):** If no `keystore.properties` exists,
+  `assembleRelease` automatically signs the APK with the local debug key. This
+  is installable for personal testing, but do **not** upload it to Google Play.
+- **Permanent release key:** For a Play Store or long-lived release key, create
+  a keystore once and keep it backed up outside version control:
+
+  ```bash
+  mkdir -p keystore
+  keytool -genkeypair -v \
+    -keystore keystore/pugilistic-release.jks \
+    -storetype PKCS12 \
+    -alias pugilistic \
+    -keyalg RSA \
+    -keysize 4096 \
+    -validity 10000
+  ```
+
+  Then create a git-ignored `keystore.properties` in the repository root:
+
+  ```properties
+  storeFile=keystore/pugilistic-release.jks
+  storePassword=your-store-password
+  keyAlias=pugilistic
+  keyPassword=your-key-password
+  ```
+
+  When `keystore.properties` is present, Gradle automatically signs the release
+  APK (and AAB) with that key instead of the debug key. Never commit the
+  keystore, `keystore.properties`, or the passwords.
+
+#### 3. Build the release APK
+
+Run the tests and lint first, then a clean release build:
+
+```bash
+./gradlew clean testDebugUnitTest lintDebug
+./gradlew assembleRelease
 ```
 
-When that file exists, Gradle automatically signs the release build with it
-instead of the debug key. Keep the keystore and passwords backed up: Android
-requires future updates to be signed with the same key.
+On Windows use `gradlew.bat` instead of `./gradlew`. The release build runs
+R8 minification and resource shrinking and writes the signed APK to:
+
+```text
+app/build/outputs/apk/release/app-release.apk
+```
+
+If you only want to rebuild the APK without cleaning, run:
+
+```bash
+./gradlew assembleRelease
+```
+
+#### 4. Verify and install the APK
+
+Verify the signature with the `apksigner` tool from Android Build-Tools:
+
+```bash
+$ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose \
+  app/build/outputs/apk/release/app-release.apk
+```
+
+On Windows, use `%ANDROID_HOME%\build-tools\35.0.0\apksigner.bat`.
+
+Install it on a connected device or emulator:
+
+```bash
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+Before publishing an update, increment `versionCode` and update `versionName`
+in `app/build.gradle.kts`. If you need the Google Play upload artifact (AAB)
+instead of an APK, run:
+
+```bash
+./gradlew clean bundleRelease
+```
+
+That writes the signed bundle to
+`app/build/outputs/bundle/release/app-release.aab`.
 
 For step-by-step Google Play (AAB, signing, store listing, data safety),
 F-Droid (metadata, submission, signing), and Apple App Store (Xcode signing,
@@ -279,7 +384,7 @@ without Xcode:
 
 ```bash
 cd ios
-swift test        # 43 tests on macOS or Linux with Swift 5.9+
+swift test        # 49 tests on macOS or Linux with Swift 5.9+
 ```
 
 The iOS icon assets live at
@@ -290,7 +395,7 @@ under `docs/publish-artifacts/`.
 
 ## Testing
 
-65 JVM tests cover the app without needing an emulator:
+73 JVM tests cover the app without needing an emulator:
 
 - `WorkoutTimerTest` (19) — countdown/round/break sequencing, exact cue counts,
   clapper-once semantics, zero countdown/rest, overshoot across boundaries,
@@ -301,22 +406,27 @@ under `docs/publish-artifacts/`.
 - `AccentColorsTest` (8) — default red and presets, HSV conversion round-trips,
   WCAG contrast math, best text-on-colour choice, and readable light/dark
   accent derivation for every preset plus custom colours.
-- `SettingsRepositoryTest` (3) — DataStore defaults, full field round-trip
-  (including accent colour), clamping.
-- `TimerScreenTest` (17) — Compose UI rendered under Robolectric: idle defaults,
-  every settings control, disabled boundaries, theme menu, accent picker
-  presets/reset/cancel/custom hue, full-screen controls and restore size, each
-  timer phase, end-workout confirmation, and completion actions.
-- `MainActivityTest` (7) — real `MainActivity` + `MainViewModel` + `TimerService`:
+- `SettingsRepositoryTest` (5) — DataStore defaults, full field round-trip
+  (including accent colour, sound, and vibration), clamping, and saved-config
+  round-trips/normalisation.
+- `TimerScreenTest` (19) — Compose UI rendered under Robolectric: idle defaults,
+  every settings control, sound/vibration toggles, disabled boundaries, theme
+  menu, accent picker presets/reset/cancel/custom hue, saved-config save/load/
+  delete flows, full-screen controls and restore size, each timer phase,
+  end-workout confirmation, and completion actions.
+- `MainActivityTest` (9) — real `MainActivity` + `MainViewModel` + `TimerService`:
   start intent, foreground notification and actions, wake lock acquisition and
   release, notification Pause/Resume/End, full-screen with live pause/resume/
   restore/auto-exit, finishing a workout on a simulated clock, completion
-  notification, and settings flow-through.
+  notification, settings/sound/vibration flow-through, and saved-config
+  persistence through the ViewModel and repository.
+- `TimerControllerTest` (2) — default cue playback and independent sound-off/
+  vibration-on gating.
 
 Robolectric downloads its Android framework runtime jar on first use, so the
 first test run needs network access (or a warm Gradle/Robolectric cache).
 
-On iPhone, 43 Swift tests cover the pure logic shared with the Xcode target
+On iPhone, 49 Swift tests cover the pure logic shared with the Xcode target
 (`ios/PugilisticTimer/Core`):
 
 - `TimerEngineTests` (19) — full cue sequence, pause/resume, zero countdown/rest,
@@ -325,8 +435,10 @@ On iPhone, 43 Swift tests cover the pure logic shared with the Xcode target
 - `AccentColorsTests` (9) — presets, HSV round-trips, WCAG contrast, readable
   light/dark accents, blending
 - `AppSettingsTests` (7) — spec defaults, normalization, accent opacity, themes
-- `SettingsStoreTests` (4) — UserDefaults defaults, round-trip, clamping, and
-  invalid-theme fallback
+- `SettingsStoreTests` (6) — UserDefaults defaults, round-trip, clamping,
+  invalid-theme fallback, and saved-config persistence/recovery
+- `SavedTimerConfigTests` (4) — capturing all saved fields, applying configs,
+  normalization, and Codable round-trips
 
 Run them with `cd ios && swift test`.
 

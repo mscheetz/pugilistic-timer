@@ -18,4 +18,11 @@ interface TimerCallbacks {
     fun resetDefaults()
     fun selectTheme(mode: ThemeMode)
     fun selectAccentColor(argb: Int)
+
+    fun setSoundsEnabled(enabled: Boolean)
+    fun setVibrationEnabled(enabled: Boolean)
+
+    fun saveCurrentConfig(name: String)
+    fun applySavedConfig(id: String)
+    fun deleteSavedConfig(id: String)
 }

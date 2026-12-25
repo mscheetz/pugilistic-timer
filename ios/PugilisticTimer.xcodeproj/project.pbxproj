@@ -24,6 +24,8 @@
 		AE2BC3E09CFE1BD635EEC8B9 /* bell.wav in Resources */ = {isa = PBXBuildFile; fileRef = 071AD23B2506473038F150E9 /* bell.wav */; };
 		AF20567515DFB676C6CB072E /* barlow_condensed_bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FD4DC5E6D14B8CF2E5A93CF4 /* barlow_condensed_bold.ttf */; };
 		C3E27A7454B71801819E885C /* AudioController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A247EBE9CE83C3BE11B9D70F /* AudioController.swift */; };
+		BB11CC22DD33EE44FF550012 /* SavedConfigsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB11CC22DD33EE44FF550011 /* SavedConfigsView.swift */; };
+		AA11BB22CC33DD44EE55FF02 /* SavedTimerConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD44EE55FF01 /* SavedTimerConfig.swift */; };
 		CE1471376DBB79DE56A44463 /* SettingsPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68748C33C35C097B96DCBB60 /* SettingsPanelView.swift */; };
 		D36AF8EABA7F1D7BF6C6F47C /* barlow_condensed_semibold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BDD98A71A0FD3A08930372D9 /* barlow_condensed_semibold.ttf */; };
 		D7058374173DB47896FDD6CD /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52304C582983F0FE04CB5335 /* RootView.swift */; };
@@ -43,6 +45,8 @@
 		35F4B11F5A33511385E4CB9A /* barlow_condensed_extrabold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = barlow_condensed_extrabold.ttf; sourceTree = "<group>"; };
 		3BE3FD628D7001A8B8C2ED77 /* TimerCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerCopy.swift; sourceTree = "<group>"; };
 		4039FDDD05DFF3FDB56FE533 /* TopBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopBarView.swift; sourceTree = "<group>"; };
+		AA11BB22CC33DD44EE55FF01 /* SavedTimerConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedTimerConfig.swift; sourceTree = "<group>"; };
+		BB11CC22DD33EE44FF550011 /* SavedConfigsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedConfigsView.swift; sourceTree = "<group>"; };
 		4D8B157A3E8C19DE6D5713CD /* barlow_condensed_medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = barlow_condensed_medium.ttf; sourceTree = "<group>"; };
 		52304C582983F0FE04CB5335 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		68748C33C35C097B96DCBB60 /* SettingsPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPanelView.swift; sourceTree = "<group>"; };
@@ -106,6 +110,7 @@
 				B6519C1D8A29D52485900CD2 /* Components.swift */,
 				71E258A34AF25DDFDAC7BC42 /* FullscreenTimerView.swift */,
 				52304C582983F0FE04CB5335 /* RootView.swift */,
+				BB11CC22DD33EE44FF550011 /* SavedConfigsView.swift */,
 				68748C33C35C097B96DCBB60 /* SettingsPanelView.swift */,
 				7E4BCA625E47D684F67A96F8 /* TimerHeroView.swift */,
 				4039FDDD05DFF3FDB56FE533 /* TopBarView.swift */,
@@ -152,6 +157,7 @@
 			children = (
 				F72395F1652BA68FC04F0A55 /* AccentColors.swift */,
 				FEB0A7C2C638230F13937CCD /* AppSettings.swift */,
+				AA11BB22CC33DD44EE55FF01 /* SavedTimerConfig.swift */,
 				97BAF0B35F88E7212170DAF3 /* SettingsStore.swift */,
 				1D4099C69B4CDB0CCFC79E67 /* TimeFormat.swift */,
 				069520EF1027D2EAA478A773 /* TimerEngine.swift */,
@@ -274,6 +280,8 @@
 				55D1D67DC0A97B175AAD86FD /* NotificationController.swift in Sources */,
 				7BF30F64D18DA01C13F54851 /* PugilisticTimerApp.swift in Sources */,
 				D7058374173DB47896FDD6CD /* RootView.swift in Sources */,
+				BB11CC22DD33EE44FF550012 /* SavedConfigsView.swift in Sources */,
+				AA11BB22CC33DD44EE55FF02 /* SavedTimerConfig.swift in Sources */,
 				CE1471376DBB79DE56A44463 /* SettingsPanelView.swift in Sources */,
 				DE6773CCDFD6FA6F7CDDD96F /* SettingsStore.swift in Sources */,
 				77A565BD13A3E7173ACB0CA1 /* TimeFormat.swift in Sources */,

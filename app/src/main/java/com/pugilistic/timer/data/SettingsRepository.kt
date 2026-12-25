@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -26,7 +27,7 @@ class SettingsRepository(context: Context) {
         },
     )
 
-    val settings: Flow<AppSettings> = dataStore.data
+    private val preferences: Flow<Preferences> = dataStore.data
         .catch { error ->
             if (error is IOException) {
                 emit(emptyPreferences())
@@ -34,7 +35,13 @@ class SettingsRepository(context: Context) {
                 throw error
             }
         }
+
+    val settings: Flow<AppSettings> = preferences
         .map { preferences -> preferences.toSettings() }
+        .distinctUntilChanged()
+
+    val savedConfigs: Flow<List<SavedTimerConfig>> = preferences
+        .map { preferences -> SavedConfigCodec.decode(preferences[Keys.SAVED_CONFIGS]) }
         .distinctUntilChanged()
 
     suspend fun save(settings: AppSettings) {
@@ -47,6 +54,15 @@ class SettingsRepository(context: Context) {
             preferences[Keys.BREAK_SECONDS] = clean.breakSeconds
             preferences[Keys.THEME_MODE] = clean.themeMode.storageKey
             preferences[Keys.ACCENT_COLOR] = clean.accentColor
+            preferences[Keys.SOUND_ENABLED] = clean.soundEnabled
+            preferences[Keys.VIBRATION_ENABLED] = clean.vibrationEnabled
+        }
+    }
+
+    suspend fun saveConfigs(configs: List<SavedTimerConfig>) {
+        val payload = SavedConfigCodec.encode(configs.map { it.normalized() })
+        dataStore.edit { preferences ->
+            preferences[Keys.SAVED_CONFIGS] = payload
         }
     }
 
@@ -58,6 +74,8 @@ class SettingsRepository(context: Context) {
         breakSeconds = this[Keys.BREAK_SECONDS] ?: AppSettings.Defaults.breakSeconds,
         themeMode = ThemeMode.fromStorage(this[Keys.THEME_MODE]),
         accentColor = this[Keys.ACCENT_COLOR] ?: AppSettings.Defaults.accentColor,
+        soundEnabled = this[Keys.SOUND_ENABLED] ?: AppSettings.Defaults.soundEnabled,
+        vibrationEnabled = this[Keys.VIBRATION_ENABLED] ?: AppSettings.Defaults.vibrationEnabled,
     ).normalized()
 
     private companion object {
@@ -72,5 +90,8 @@ class SettingsRepository(context: Context) {
         val BREAK_SECONDS = intPreferencesKey("break_seconds")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ACCENT_COLOR = intPreferencesKey("accent_color")
+        val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
+        val VIBRATION_ENABLED = booleanPreferencesKey("vibration_enabled")
+        val SAVED_CONFIGS = stringPreferencesKey("saved_timer_configs")
     }
 }

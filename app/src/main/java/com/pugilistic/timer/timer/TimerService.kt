@@ -392,6 +392,8 @@ class TimerService : Service() {
             countdownSeconds = getIntExtra(EXTRA_COUNTDOWN_SECONDS, WorkoutConfig.DEFAULT_COUNTDOWN_SECONDS),
             rounds = getIntExtra(EXTRA_ROUNDS, WorkoutConfig.DEFAULT_ROUNDS),
             breakSeconds = getIntExtra(EXTRA_BREAK_SECONDS, WorkoutConfig.DEFAULT_BREAK_SECONDS),
+            soundEnabled = getBooleanExtra(EXTRA_SOUND_ENABLED, true),
+            vibrationEnabled = getBooleanExtra(EXTRA_VIBRATION_ENABLED, false),
         ).sanitized()
     }
 
@@ -406,6 +408,8 @@ class TimerService : Service() {
         private const val EXTRA_COUNTDOWN_SECONDS = "countdown_seconds"
         private const val EXTRA_ROUNDS = "rounds"
         private const val EXTRA_BREAK_SECONDS = "break_seconds"
+        private const val EXTRA_SOUND_ENABLED = "sound_enabled"
+        private const val EXTRA_VIBRATION_ENABLED = "vibration_enabled"
 
         private const val ONGOING_NOTIFICATION_ID = 1001
         private const val COMPLETION_NOTIFICATION_ID = 1002
@@ -430,6 +434,8 @@ class TimerService : Service() {
                 putExtra(EXTRA_COUNTDOWN_SECONDS, safe.countdownSeconds)
                 putExtra(EXTRA_ROUNDS, safe.rounds)
                 putExtra(EXTRA_BREAK_SECONDS, safe.breakSeconds)
+                putExtra(EXTRA_SOUND_ENABLED, safe.soundEnabled)
+                putExtra(EXTRA_VIBRATION_ENABLED, safe.vibrationEnabled)
             }
             ContextCompat.startForegroundService(context, intent)
         }

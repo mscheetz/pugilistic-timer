@@ -15,9 +15,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import com.pugilistic.timer.timer.TimerPhase
 import com.pugilistic.timer.timer.TimerService
 import java.time.Duration
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -395,5 +399,90 @@ class MainActivityTest {
         assertEquals(10, resetConfig.countdownSeconds)
         assertEquals(5, resetConfig.rounds)
         assertEquals(60, resetConfig.breakSeconds)
+        assertTrue(resetConfig.soundEnabled)
+        assertFalse(resetConfig.vibrationEnabled)
+    }
+
+    @Test
+    fun soundAndVibrationToggles_flowThroughSettingsAndServiceIntent() {
+        composeRule.onNodeWithContentDescription("Sound cues").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Vibration").performScrollTo().performClick()
+
+        val config = app.container.timerController.state.value.config
+        assertFalse(config.soundEnabled)
+        assertTrue(config.vibrationEnabled)
+
+        composeRule.onNodeWithText("START WORKOUT").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        val intent = shadowOf(app).nextStartedService
+        assertNotNull(intent)
+        assertFalse(intent!!.getBooleanExtra("sound_enabled", true))
+        assertTrue(intent.getBooleanExtra("vibration_enabled", false))
+    }
+
+    @Test
+    fun savedConfig_saveApplyDeleteAndPersistThroughViewModel() {
+        composeRule.onNodeWithText("5:00").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Increase rounds by one")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithContentDescription("Sound cues").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Vibration").performScrollTo().performClick()
+
+        composeRule.onNodeWithContentDescription("Save current timer configuration")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithContentDescription("Configuration name").performTextInput("Sparring")
+        composeRule.onNodeWithText("SAVE CONFIG").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Sparring").performScrollTo().assertIsDisplayed()
+
+        val stored = runBlocking {
+            withTimeout(5_000L) {
+                app.container.settingsRepository.savedConfigs.first { it.size == 1 }
+            }
+        }.single()
+        assertEquals("Sparring", stored.name)
+        assertEquals(300, stored.roundSeconds)
+        assertEquals(6, stored.rounds)
+        assertFalse(stored.soundEnabled)
+        assertTrue(stored.vibrationEnabled)
+
+        composeRule.onNodeWithContentDescription("Reset workout settings to defaults")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithContentDescription("Load Sparring")
+            .performScrollTo()
+            .performClick()
+        composeRule.waitForIdle()
+
+        val appliedConfig = app.container.timerController.state.value.config
+        assertEquals(300, appliedConfig.roundSeconds)
+        assertEquals(6, appliedConfig.rounds)
+        assertFalse(appliedConfig.soundEnabled)
+        assertTrue(appliedConfig.vibrationEnabled)
+
+        // The applied configuration is persisted as the most recent settings.
+        val persistedSettings = runBlocking {
+            withTimeout(5_000L) {
+                app.container.settingsRepository.settings.first {
+                    it.roundSeconds == 300 && it.rounds == 6
+                }
+            }
+        }
+        assertFalse(persistedSettings.soundEnabled)
+        assertTrue(persistedSettings.vibrationEnabled)
+
+        composeRule.onNodeWithContentDescription("Delete Sparring")
+            .performScrollTo()
+            .performClick()
+        composeRule.waitForIdle()
+        val remaining = runBlocking {
+            withTimeout(5_000L) {
+                app.container.settingsRepository.savedConfigs.first { it.isEmpty() }
+            }
+        }
+        assertTrue(remaining.isEmpty())
     }
 }
