@@ -13,8 +13,9 @@
   - `changelogs/1.txt`
   - `images/icon.png` — 512 × 512 app icon (opaque RGBA)
   - `images/featureGraphic.png` — 1024 × 500 feature graphic
-  - `images/phoneScreenshots/` — five 1648 × 2928 (9:16) screenshots from the
-    real Compose UI
+  - `images/phoneScreenshots/` — six 1648 × 2928 (9:16) screenshots from the
+    real Compose UI, including saved configurations for Jump Roping, Heavy Bag,
+    and Grappling
 
 The shared privacy policy is `../privacy-policy.html`.
 

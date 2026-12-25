@@ -67,7 +67,7 @@ boxing,timer,round,interval,training,workout,bell,clapper,gym,fitness,sparring
 
 ## Screenshots (iPhone 6.9-inch, 1320 × 2868)
 
-Upload 3–5 screenshots from `screenshots/`. They match the five screens
+Upload 3–6 screenshots from `screenshots/`. They match the six screens
 recommended in `docs/PUBLISHING.md`:
 
 1. `01-idle-light.png` — idle screen with defaults, light theme
@@ -75,6 +75,7 @@ recommended in `docs/PUBLISHING.md`:
 3. `03-fullscreen-red.png` — full-screen timer, default red accent
 4. `04-fullscreen-custom-accent.png` — full-screen timer, custom blue accent
 5. `05-accent-color-picker.png` — accent colour picker
+6. `06-saved-configs.png` — saved configurations for Jump Roping, Heavy Bag, and Grappling
 
 These images are rendered from the app's shared Compose layout at the 6.9-inch
 App Store size. The SwiftUI target cannot be built on Linux, so for

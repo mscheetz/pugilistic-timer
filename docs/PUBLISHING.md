@@ -354,8 +354,9 @@ TestFlight.
   largest display sizes you support. Capture 6.9-inch (for example iPhone 16 Pro
   Max) and/or 6.7-inch screenshots in the simulator with **File → Save
   Screenshot** or **Cmd+S** in the simulator: idle screen, active round, paused,
-  full-screen timer (red), full-screen with a custom accent, and the accent
-  picker in light and dark themes. 3–5 per size is plenty. iPad screenshots are
+  full-screen timer (red), full-screen with a custom accent, the accent picker,
+  and saved configurations for Jump Roping, Heavy Bag, and Grappling in light
+  and dark themes. 3–6 per size is plenty. iPad screenshots are
   not required because the target is iPhone only (`TARGETED_DEVICE_FAMILY = 1`).
 - **App icon:** the asset catalog already contains `AppIcon` (1024 × 1024 PNG);
   Xcode embeds it in the build.
