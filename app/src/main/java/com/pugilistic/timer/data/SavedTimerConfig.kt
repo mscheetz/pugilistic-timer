@@ -1,0 +1,78 @@
+package com.pugilistic.timer.data
+
+import java.util.UUID
+
+/**
+ * A named, reusable snapshot of the workout configuration. Appearance-only
+ * preferences (the light/dark theme mode) are intentionally not part of a
+ * saved timer; the accent colour is included because it is one of the saved
+ * fields.
+ */
+data class SavedTimerConfig(
+    val id: String,
+    val name: String,
+    val roundSeconds: Int,
+    val warningSeconds: Int,
+    val countdownSeconds: Int,
+    val rounds: Int,
+    val breakSeconds: Int,
+    val accentColor: Int,
+    val soundEnabled: Boolean = true,
+    val vibrationEnabled: Boolean = false,
+) {
+    fun normalized(): SavedTimerConfig {
+        val clean = AppSettings(
+            roundSeconds = roundSeconds,
+            warningSeconds = warningSeconds,
+            countdownSeconds = countdownSeconds,
+            rounds = rounds,
+            breakSeconds = breakSeconds,
+            accentColor = accentColor,
+            soundEnabled = soundEnabled,
+            vibrationEnabled = vibrationEnabled,
+        ).normalized()
+        return copy(
+            name = name.trim(),
+            roundSeconds = clean.roundSeconds,
+            warningSeconds = clean.warningSeconds,
+            countdownSeconds = clean.countdownSeconds,
+            rounds = clean.rounds,
+            breakSeconds = clean.breakSeconds,
+            accentColor = clean.accentColor,
+            soundEnabled = clean.soundEnabled,
+            vibrationEnabled = clean.vibrationEnabled,
+        )
+    }
+
+    /** Applies the saved workout values while retaining the current theme mode. */
+    fun applyTo(current: AppSettings): AppSettings = AppSettings(
+        roundSeconds = roundSeconds,
+        warningSeconds = warningSeconds,
+        countdownSeconds = countdownSeconds,
+        rounds = rounds,
+        breakSeconds = breakSeconds,
+        themeMode = current.themeMode,
+        accentColor = accentColor,
+        soundEnabled = soundEnabled,
+        vibrationEnabled = vibrationEnabled,
+    ).normalized()
+
+    companion object {
+        fun fromSettings(
+            name: String,
+            settings: AppSettings,
+            id: String = UUID.randomUUID().toString(),
+        ): SavedTimerConfig = SavedTimerConfig(
+            id = id,
+            name = name.trim(),
+            roundSeconds = settings.roundSeconds,
+            warningSeconds = settings.warningSeconds,
+            countdownSeconds = settings.countdownSeconds,
+            rounds = settings.rounds,
+            breakSeconds = settings.breakSeconds,
+            accentColor = settings.accentColor,
+            soundEnabled = settings.soundEnabled,
+            vibrationEnabled = settings.vibrationEnabled,
+        ).normalized()
+    }
+}

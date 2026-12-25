@@ -78,6 +78,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pugilistic.timer.R
 import com.pugilistic.timer.data.AccentColors
 import com.pugilistic.timer.data.AppSettings
+import com.pugilistic.timer.data.SavedTimerConfig
 import com.pugilistic.timer.data.ThemeMode
 import com.pugilistic.timer.timer.TimerPhase
 import com.pugilistic.timer.timer.TimerSnapshot
@@ -91,6 +92,7 @@ fun TimerScreen(
     settings: AppSettings,
     state: TimerSnapshot,
     callbacks: TimerCallbacks,
+    savedConfigs: List<SavedTimerConfig> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -252,6 +254,10 @@ fun TimerScreen(
 
                     if (state.phase == TimerPhase.IDLE) {
                         SettingsPanel(settings = settings, callbacks = callbacks)
+                        SavedConfigsCard(
+                            savedConfigs = savedConfigs,
+                            callbacks = callbacks,
+                        )
                         BackgroundAudioNote()
                     }
                 }

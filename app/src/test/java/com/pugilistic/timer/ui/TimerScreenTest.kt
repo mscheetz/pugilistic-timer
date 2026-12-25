@@ -8,6 +8,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -16,8 +18,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import com.pugilistic.timer.data.AccentColors
 import com.pugilistic.timer.data.AppSettings
+import com.pugilistic.timer.data.SavedTimerConfig
 import com.pugilistic.timer.data.ThemeMode
 import com.pugilistic.timer.timer.TimerSnapshot
 import com.pugilistic.timer.timer.WorkoutConfig
@@ -43,8 +47,12 @@ class TimerScreenTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    private class FakeCallbacks(initialSettings: AppSettings = AppSettings.Defaults) : TimerCallbacks {
+    private class FakeCallbacks(
+        initialSettings: AppSettings = AppSettings.Defaults,
+        initialSavedConfigs: List<SavedTimerConfig> = emptyList(),
+    ) : TimerCallbacks {
         var settings by mutableStateOf(initialSettings)
+        var savedConfigs by mutableStateOf(initialSavedConfigs)
         val calls = mutableListOf<String>()
 
         override fun startWorkout() { calls += "start" }
@@ -102,6 +110,46 @@ class TimerScreenTest {
             update { it.copy(accentColor = argb) }
         }
 
+        override fun setSoundsEnabled(enabled: Boolean) {
+            calls += "sounds:$enabled"
+            update { it.copy(soundEnabled = enabled) }
+        }
+
+        override fun setVibrationEnabled(enabled: Boolean) {
+            calls += "vibration:$enabled"
+            update { it.copy(vibrationEnabled = enabled) }
+        }
+
+        override fun saveCurrentConfig(name: String) {
+            calls += "saveConfig:$name"
+            val existing = savedConfigs.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            val saved = if (existing != null) {
+                SavedTimerConfig.fromSettings(name, settings, existing.id)
+            } else {
+                SavedTimerConfig.fromSettings(
+                    name,
+                    settings,
+                    "id-${savedConfigs.size + 1}",
+                )
+            }
+            savedConfigs = if (existing != null) {
+                savedConfigs.map { if (it.id == existing.id) saved else it }
+            } else {
+                savedConfigs + saved
+            }
+        }
+
+        override fun applySavedConfig(id: String) {
+            calls += "applyConfig:$id"
+            val config = savedConfigs.firstOrNull { it.id == id } ?: return
+            settings = config.applyTo(settings)
+        }
+
+        override fun deleteSavedConfig(id: String) {
+            calls += "deleteConfig:$id"
+            savedConfigs = savedConfigs.filterNot { it.id == id }
+        }
+
         private fun update(transform: (AppSettings) -> AppSettings) {
             settings = transform(settings).normalized()
         }
@@ -122,6 +170,7 @@ class TimerScreenTest {
                     settings = callbacks.settings,
                     state = stateProvider(),
                     callbacks = callbacks,
+                    savedConfigs = callbacks.savedConfigs,
                 )
             }
         }
@@ -505,6 +554,94 @@ class TimerScreenTest {
         composeRule.onNodeWithText("DONE").performClick()
         composeRule.onNodeWithContentDescription("Accent color: Custom. Tap to change.").assertExists()
         assertEquals(listOf("accent:${AccentColors.hex(expected)}"), callbacks.calls)
+    }
+
+    @Test
+    fun savedConfigs_saveNamedConfigurationThenLoadAndDelete() {
+        val callbacks = FakeCallbacks()
+        setScreen(callbacks)
+
+        composeRule.onNodeWithText("SAVED TIMERS").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Save your current setup to reuse it later.")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        // Customise the setup, then save it under a name.
+        composeRule.onNodeWithText("5:00").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Increase rounds by one")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithContentDescription("Accent color: Red. Tap to change.").performClick()
+        composeRule.onNodeWithContentDescription("Blue accent").performClick()
+        composeRule.onNodeWithText("DONE").performClick()
+        composeRule.onNodeWithContentDescription("Sound cues").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Vibration").performScrollTo().performClick()
+
+        composeRule.onNodeWithContentDescription("Save current timer configuration")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText("Save timer configuration").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Configuration name").performTextInput("Sparring")
+        composeRule.onNodeWithText("SAVE CONFIG").performClick()
+
+        composeRule.onNodeWithText("Sparring").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(
+            "5:00 · 6 rounds · 1:00 rest · 10s backoff · 0:10 start · Blue · Sound off · Vibration on",
+        ).assertExists()
+
+        // Change the live settings, then load the saved configuration back.
+        composeRule.onNodeWithContentDescription("Reset workout settings to defaults")
+            .performScrollTo()
+            .performClick()
+        composeRule.onAllNodesWithText("3:00").assertCountEquals(2)
+
+        composeRule.onNodeWithContentDescription("Load Sparring")
+            .performScrollTo()
+            .performClick()
+        composeRule.onAllNodesWithText("5:00").assertCountEquals(2)
+        composeRule.onNodeWithText("6 rounds · 1:00 rest · 0:10 countdown").assertExists()
+        composeRule.onNodeWithContentDescription("Accent color: Blue. Tap to change.").assertExists()
+        composeRule.onNodeWithContentDescription("Sound cues").performScrollTo().assertIsOff()
+        composeRule.onNodeWithContentDescription("Vibration").performScrollTo().assertIsOn()
+
+        // Delete removes the saved entry.
+        composeRule.onNodeWithContentDescription("Delete Sparring")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText("Sparring").assertDoesNotExist()
+        composeRule.onNodeWithText("Save your current setup to reuse it later.")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        assertEquals(
+            listOf(
+                "roundPreset:300",
+                "roundsDelta:1",
+                "accent:#2563EB",
+                "sounds:false",
+                "vibration:true",
+                "saveConfig:Sparring",
+                "resetDefaults",
+                "applyConfig:id-1",
+                "deleteConfig:id-1",
+            ),
+            callbacks.calls,
+        )
+        assertEquals(emptyList<SavedTimerConfig>(), callbacks.savedConfigs)
+    }
+
+    @Test
+    fun saveConfigDialog_blankNameCannotBeSaved() {
+        val callbacks = FakeCallbacks()
+        setScreen(callbacks)
+
+        composeRule.onNodeWithContentDescription("Save current timer configuration")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText("SAVE CONFIG").assertIsNotEnabled()
+        composeRule.onNodeWithText("CANCEL").performClick()
+        composeRule.onNodeWithText("Save timer configuration").assertDoesNotExist()
+        assertEquals(emptyList<String>(), callbacks.calls)
     }
 
     @Test

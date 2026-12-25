@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class TimerController(
     private val soundPlayer: SoundPlayer,
+    private val haptics: Haptics = Haptics.None,
     private val handler: Handler = Handler(Looper.getMainLooper()),
     private val clock: () -> Long = { SystemClock.elapsedRealtime() },
 ) {
@@ -36,6 +37,7 @@ class TimerController(
     fun start(config: WorkoutConfig) {
         if (timer.snapshot.isActive) return
         soundPlayer.silence()
+        haptics.cancel()
         timer.start(config, clock())
         publish()
         scheduleTicker()
@@ -82,10 +84,22 @@ class TimerController(
     }
 
     private fun handleCue(cue: SoundCue) {
+        val config = timer.snapshot.config
         when (cue) {
-            is SoundCue.Bell -> soundPlayer.playBell(cue.strikes)
-            is SoundCue.Clapper -> soundPlayer.playClapper(cue.strikes)
-            SoundCue.Silence -> soundPlayer.silence()
+            is SoundCue.Bell -> {
+                if (config.soundEnabled) soundPlayer.playBell(cue.strikes)
+                if (config.vibrationEnabled) haptics.playBell(cue.strikes)
+            }
+
+            is SoundCue.Clapper -> {
+                if (config.soundEnabled) soundPlayer.playClapper(cue.strikes)
+                if (config.vibrationEnabled) haptics.playClapper()
+            }
+
+            SoundCue.Silence -> {
+                soundPlayer.silence()
+                haptics.cancel()
+            }
         }
     }
 

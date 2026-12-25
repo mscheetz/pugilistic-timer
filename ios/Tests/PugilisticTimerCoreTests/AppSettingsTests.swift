@@ -13,6 +13,8 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(defaults.themeMode, .system)
         XCTAssertEqual(defaults.accentColor, AccentColors.defaultARGB)
         XCTAssertEqual(AccentColors.displayName(defaults.accentColor), "Red")
+        XCTAssertTrue(defaults.soundEnabled)
+        XCTAssertFalse(defaults.vibrationEnabled)
     }
 
     func testAccentColorIsForcedOpaqueWhenNormalized() {

@@ -20,9 +20,9 @@ compliance guidance, see [`../docs/PUBLISHING.md`](../docs/PUBLISHING.md).
 
 ## Tests without Xcode
 
-The pure timer engine, formatting, accent-colour math, settings, and defaults
-live in `PugilisticTimer/Core` and are shared with the app target. Run their 43
-tests with Swift 5.9+ (macOS or Linux):
+The pure timer engine, formatting, accent-colour math, settings, saved
+configurations, and defaults live in `PugilisticTimer/Core` and are shared with
+the app target. Run their 49 tests with Swift 5.9+ (macOS or Linux):
 
 ```bash
 cd ios
@@ -52,21 +52,22 @@ PugilisticTimer/
 ├── App/PugilisticTimerApp.swift  @main entry point
 ├── App/TimerCopy.swift           Shared phase/helper/accessibility strings
 ├── Core/                         TimerEngine, TimeFormat, AccentColors,
-│                                 AppSettings, SettingsStore (Foundation only)
+│                                 AppSettings, SavedTimerConfig, SettingsStore
+│                                 (Foundation only)
 ├── Services/AudioController.swift
-│                                 AVAudioSession cues + background keep-alive
+│                                 AVAudioSession cues, haptics + keep-alive
 ├── Services/NotificationController.swift
 │                                 Local notification permission/completion
 ├── Store/TimerStore.swift        ObservableObject + 50 ms ticker
 ├── Theme/AppTheme.swift          Palettes, fonts, accent derivation
 ├── Views/                        Root, top bar, hero, full screen, settings,
-│                                 accent colour picker, shared components
+│                                 saved configs, accent colour picker, components
 └── Resources/
     ├── Info.plist                Background audio, fonts, launch screen
     ├── Assets.xcassets/          AppIcon, BoxingGlove (header), colors
     ├── Fonts/                    Barlow Condensed (SIL OFL)
     └── Sounds/                   bell.wav, clapper.wav, silence.wav
-Tests/PugilisticTimerCoreTests/   43 XCTest cases for Core
+Tests/PugilisticTimerCoreTests/   49 XCTest cases for Core
 ```
 
 ## Icon files

@@ -20,6 +20,8 @@ data class WorkoutConfig(
     val countdownSeconds: Int = DEFAULT_COUNTDOWN_SECONDS,
     val rounds: Int = DEFAULT_ROUNDS,
     val breakSeconds: Int = DEFAULT_BREAK_SECONDS,
+    val soundEnabled: Boolean = true,
+    val vibrationEnabled: Boolean = false,
 ) {
     fun sanitized(): WorkoutConfig {
         val safeRound = roundSeconds.coerceIn(MIN_ROUND_SECONDS, MAX_ROUND_SECONDS)
@@ -30,6 +32,8 @@ data class WorkoutConfig(
             countdownSeconds = countdownSeconds.coerceIn(0, MAX_COUNTDOWN_SECONDS),
             rounds = rounds.coerceIn(1, MAX_ROUNDS),
             breakSeconds = breakSeconds.coerceIn(0, MAX_BREAK_SECONDS),
+            soundEnabled = soundEnabled,
+            vibrationEnabled = vibrationEnabled,
         )
     }
 

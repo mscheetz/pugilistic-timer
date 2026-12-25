@@ -19,6 +19,10 @@ struct SettingsPanelView: View {
             warningSetting
             settingsDivider
             countdownSetting
+            settingsDivider
+            soundSetting
+            settingsDivider
+            vibrationSetting
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
@@ -254,7 +258,70 @@ struct SettingsPanelView: View {
         }
     }
 
+    private var soundSetting: some View {
+        toggleSetting(
+            icon: "speaker.wave.2.fill",
+            title: "Sounds",
+            subtitle: "Play bell and clapper cues",
+            isOn: Binding(
+                get: { store.settings.soundEnabled },
+                set: { store.setSoundsEnabled($0) }
+            ),
+            description: "Sound cues"
+        )
+    }
+
+    private var vibrationSetting: some View {
+        toggleSetting(
+            icon: "iphone.radiowaves.left.and.right",
+            title: "Vibration",
+            subtitle: "Vibrate on sound cues",
+            isOn: Binding(
+                get: { store.settings.vibrationEnabled },
+                set: { store.setVibrationEnabled($0) }
+            ),
+            description: "Vibration"
+        )
+    }
+
     // MARK: - Shared controls
+
+    private func toggleSetting(
+        icon: String,
+        title: String,
+        subtitle: String,
+        isOn: Binding<Bool>,
+        description: String
+    ) -> some View {
+        HStack(spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color(argb: theme.colors.surfaceHigh))
+                Image(systemName: icon)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(Color(argb: theme.colors.primary))
+            }
+            .frame(width: 38, height: 38)
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.barlowSemiBold(19))
+                    .foregroundColor(Color(argb: theme.colors.onSurface))
+                Text(subtitle)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 8)
+
+            Toggle("", isOn: isOn)
+                .labelsHidden()
+                .tint(Color(argb: theme.colors.primary))
+                .accessibilityLabel(Text(description))
+        }
+    }
 
     private func settingHeader(
         icon: String,

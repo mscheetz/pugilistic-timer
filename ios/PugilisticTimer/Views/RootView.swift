@@ -109,6 +109,7 @@ struct RootView: View {
 
                     if store.snapshot.phase == .idle {
                         SettingsPanelView()
+                        SavedConfigsView()
                         backgroundAudioNote
                     }
                 }

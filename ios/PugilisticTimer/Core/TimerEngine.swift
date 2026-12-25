@@ -18,19 +18,25 @@ public struct WorkoutConfig: Equatable, Sendable {
     public var countdownSeconds: Int
     public var rounds: Int
     public var breakSeconds: Int
+    public var soundEnabled: Bool
+    public var vibrationEnabled: Bool
 
     public init(
         roundSeconds: Int = WorkoutConfig.defaultRoundSeconds,
         warningSeconds: Int = WorkoutConfig.defaultWarningSeconds,
         countdownSeconds: Int = WorkoutConfig.defaultCountdownSeconds,
         rounds: Int = WorkoutConfig.defaultRounds,
-        breakSeconds: Int = WorkoutConfig.defaultBreakSeconds
+        breakSeconds: Int = WorkoutConfig.defaultBreakSeconds,
+        soundEnabled: Bool = true,
+        vibrationEnabled: Bool = false
     ) {
         self.roundSeconds = roundSeconds
         self.warningSeconds = warningSeconds
         self.countdownSeconds = countdownSeconds
         self.rounds = rounds
         self.breakSeconds = breakSeconds
+        self.soundEnabled = soundEnabled
+        self.vibrationEnabled = vibrationEnabled
     }
 
     public func sanitized() -> WorkoutConfig {
@@ -41,7 +47,9 @@ public struct WorkoutConfig: Equatable, Sendable {
             warningSeconds: min(max(warningSeconds, 0), maxWarning),
             countdownSeconds: min(max(countdownSeconds, 0), WorkoutConfig.maxCountdownSeconds),
             rounds: min(max(rounds, 1), WorkoutConfig.maxRounds),
-            breakSeconds: min(max(breakSeconds, 0), WorkoutConfig.maxBreakSeconds)
+            breakSeconds: min(max(breakSeconds, 0), WorkoutConfig.maxBreakSeconds),
+            soundEnabled: soundEnabled,
+            vibrationEnabled: vibrationEnabled
         )
     }
 

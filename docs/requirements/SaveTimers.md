@@ -1,0 +1,16 @@
+# Requirements
+- Ability to save a timer configuration:
+    - round length
+    - number of rounds
+    - backoff
+    - start delay
+    - color
+    - sound on/off
+    - vibration on/off
+- Ability to turn off sounds (default on)
+- Ability to turn on vibration (default off)
+- Auto-load the most recent config used
+- Ability to save a name of a config
+- Ability to view saved configs
+- Ability to delete a saved config
+- Available in both android and ios versions of the app

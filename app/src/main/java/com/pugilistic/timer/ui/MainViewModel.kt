@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pugilistic.timer.AppContainer
 import com.pugilistic.timer.data.AppSettings
+import com.pugilistic.timer.data.SavedTimerConfig
 import com.pugilistic.timer.data.ThemeMode
 import com.pugilistic.timer.timer.TimerService
 import com.pugilistic.timer.timer.TimerSnapshot
@@ -20,10 +21,15 @@ class MainViewModel(private val container: AppContainer) : ViewModel(), TimerCal
     private val _settings = MutableStateFlow(AppSettings.Defaults)
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
+    private val _savedConfigs = MutableStateFlow<List<SavedTimerConfig>>(emptyList())
+    val savedConfigs: StateFlow<List<SavedTimerConfig>> = _savedConfigs.asStateFlow()
+
     val timerState: StateFlow<TimerSnapshot> = controller.state
 
     private var loadedStoredSettings = false
     private var hasLocalEdits = false
+    private var loadedStoredConfigs = false
+    private var hasLocalConfigEdits = false
 
     init {
         viewModelScope.launch {
@@ -37,6 +43,16 @@ class MainViewModel(private val container: AppContainer) : ViewModel(), TimerCal
                     if (!hasLocalEdits) {
                         _settings.value = stored
                         controller.updateIdleConfig(stored.toConfig())
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            container.settingsRepository.savedConfigs.collect { stored ->
+                if (!loadedStoredConfigs) {
+                    loadedStoredConfigs = true
+                    if (!hasLocalConfigEdits) {
+                        _savedConfigs.value = stored
                     }
                 }
             }
@@ -98,6 +114,53 @@ class MainViewModel(private val container: AppContainer) : ViewModel(), TimerCal
 
     override fun selectAccentColor(argb: Int) {
         updateSettings { it.copy(accentColor = argb) }
+    }
+
+    override fun setSoundsEnabled(enabled: Boolean) {
+        updateSettings { it.copy(soundEnabled = enabled) }
+    }
+
+    override fun setVibrationEnabled(enabled: Boolean) {
+        updateSettings { it.copy(vibrationEnabled = enabled) }
+    }
+
+    override fun saveCurrentConfig(name: String) {
+        val cleanName = name.trim()
+        if (cleanName.isEmpty()) return
+
+        val current = _savedConfigs.value
+        val existing = current.firstOrNull { it.name.equals(cleanName, ignoreCase = true) }
+        val saved = if (existing != null) {
+            SavedTimerConfig.fromSettings(cleanName, _settings.value, existing.id)
+        } else {
+            SavedTimerConfig.fromSettings(cleanName, _settings.value)
+        }
+        val updated = if (existing != null) {
+            current.map { if (it.id == existing.id) saved else it }
+        } else {
+            current + saved
+        }
+        persistConfigs(updated)
+    }
+
+    override fun applySavedConfig(id: String) {
+        val config = _savedConfigs.value.firstOrNull { it.id == id } ?: return
+        updateSettings { current -> config.applyTo(current) }
+    }
+
+    override fun deleteSavedConfig(id: String) {
+        val current = _savedConfigs.value
+        val updated = current.filterNot { it.id == id }
+        if (updated == current) return
+        persistConfigs(updated)
+    }
+
+    private fun persistConfigs(configs: List<SavedTimerConfig>) {
+        hasLocalConfigEdits = true
+        _savedConfigs.value = configs
+        viewModelScope.launch {
+            container.settingsRepository.saveConfigs(configs)
+        }
     }
 
     private fun updateSettings(transform: (AppSettings) -> AppSettings) {

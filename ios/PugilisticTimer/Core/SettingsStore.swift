@@ -37,6 +37,12 @@ public final class SettingsStore {
                 settings.accentColor = ARGB(truncatingIfNeeded: raw)
             }
         }
+        if defaults.object(forKey: Keys.soundEnabled) != nil {
+            settings.soundEnabled = defaults.bool(forKey: Keys.soundEnabled)
+        }
+        if defaults.object(forKey: Keys.vibrationEnabled) != nil {
+            settings.vibrationEnabled = defaults.bool(forKey: Keys.vibrationEnabled)
+        }
 
         return settings.normalized()
     }
@@ -50,6 +56,19 @@ public final class SettingsStore {
         defaults.set(clean.breakSeconds, forKey: Keys.breakSeconds)
         defaults.set(clean.themeMode.rawValue, forKey: Keys.themeMode)
         defaults.set(Int(clean.accentColor), forKey: Keys.accentColor)
+        defaults.set(clean.soundEnabled, forKey: Keys.soundEnabled)
+        defaults.set(clean.vibrationEnabled, forKey: Keys.vibrationEnabled)
+    }
+
+    public func loadSavedConfigs() -> [SavedTimerConfig] {
+        guard let data = defaults.data(forKey: Keys.savedConfigs) else { return [] }
+        return (try? JSONDecoder().decode([SavedTimerConfig].self, from: data)) ?? []
+    }
+
+    public func saveSavedConfigs(_ configs: [SavedTimerConfig]) {
+        let clean = configs.map { $0.normalized() }
+        guard let data = try? JSONEncoder().encode(clean) else { return }
+        defaults.set(data, forKey: Keys.savedConfigs)
     }
 
     private enum Keys {
@@ -60,5 +79,8 @@ public final class SettingsStore {
         static let breakSeconds = "break_seconds"
         static let themeMode = "theme_mode"
         static let accentColor = "accent_color"
+        static let soundEnabled = "sound_enabled"
+        static let vibrationEnabled = "vibration_enabled"
+        static let savedConfigs = "saved_timer_configs"
     }
 }

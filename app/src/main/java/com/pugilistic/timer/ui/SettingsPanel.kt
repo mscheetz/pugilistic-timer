@@ -19,16 +19,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -109,7 +112,75 @@ fun SettingsPanel(
             WarningSetting(settings, callbacks)
             SettingsDivider()
             CountdownSetting(settings, callbacks)
+            SettingsDivider()
+            ToggleSetting(
+                icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                title = "Sounds",
+                subtitle = "Play bell and clapper cues",
+                checked = settings.soundEnabled,
+                toggleDescription = "Sound cues",
+                onCheckedChange = callbacks::setSoundsEnabled,
+            )
+            SettingsDivider()
+            ToggleSetting(
+                icon = Icons.Rounded.Vibration,
+                title = "Vibration",
+                subtitle = "Vibrate on sound cues",
+                checked = settings.vibrationEnabled,
+                toggleDescription = "Vibration",
+                onCheckedChange = callbacks::setVibrationEnabled,
+            )
         }
+    }
+}
+
+@Composable
+private fun ToggleSetting(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    toggleDescription: String,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(21.dp),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurface,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.semantics { contentDescription = toggleDescription },
+        )
     }
 }
 

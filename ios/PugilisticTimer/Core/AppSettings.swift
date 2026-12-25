@@ -26,6 +26,10 @@ public struct AppSettings: Equatable, Sendable {
     public var themeMode: ThemeMode
     /// User-selectable in-app accent colour; red by default.
     public var accentColor: ARGB
+    /// Whether bell/clapper sound cues play; on by default.
+    public var soundEnabled: Bool
+    /// Whether the device vibrates on sound cues; off by default.
+    public var vibrationEnabled: Bool
 
     public init(
         roundSeconds: Int = AppSettings.defaults.roundSeconds,
@@ -34,7 +38,9 @@ public struct AppSettings: Equatable, Sendable {
         rounds: Int = AppSettings.defaults.rounds,
         breakSeconds: Int = AppSettings.defaults.breakSeconds,
         themeMode: ThemeMode = AppSettings.defaults.themeMode,
-        accentColor: ARGB = AppSettings.defaults.accentColor
+        accentColor: ARGB = AppSettings.defaults.accentColor,
+        soundEnabled: Bool = AppSettings.defaults.soundEnabled,
+        vibrationEnabled: Bool = AppSettings.defaults.vibrationEnabled
     ) {
         self.roundSeconds = roundSeconds
         self.warningSeconds = warningSeconds
@@ -43,6 +49,8 @@ public struct AppSettings: Equatable, Sendable {
         self.breakSeconds = breakSeconds
         self.themeMode = themeMode
         self.accentColor = accentColor
+        self.soundEnabled = soundEnabled
+        self.vibrationEnabled = vibrationEnabled
     }
 
     public static let defaults = AppSettings(
@@ -52,7 +60,9 @@ public struct AppSettings: Equatable, Sendable {
         rounds: WorkoutConfig.defaultRounds,
         breakSeconds: WorkoutConfig.defaultBreakSeconds,
         themeMode: .system,
-        accentColor: AccentColors.defaultARGB
+        accentColor: AccentColors.defaultARGB,
+        soundEnabled: true,
+        vibrationEnabled: false
     )
 
     public static let roundPresets: [Int] = [180, 300]
@@ -67,7 +77,9 @@ public struct AppSettings: Equatable, Sendable {
             warningSeconds: warningSeconds,
             countdownSeconds: countdownSeconds,
             rounds: rounds,
-            breakSeconds: breakSeconds
+            breakSeconds: breakSeconds,
+            soundEnabled: soundEnabled,
+            vibrationEnabled: vibrationEnabled
         ).sanitized()
     }
 
@@ -81,7 +93,9 @@ public struct AppSettings: Equatable, Sendable {
             rounds: config.rounds,
             breakSeconds: config.breakSeconds,
             themeMode: themeMode,
-            accentColor: AccentColors.normalize(accentColor)
+            accentColor: AccentColors.normalize(accentColor),
+            soundEnabled: config.soundEnabled,
+            vibrationEnabled: config.vibrationEnabled
         )
     }
 }
