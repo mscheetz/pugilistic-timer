@@ -13,12 +13,16 @@ final class AudioController {
     var soundEnabled = true
     var vibrationEnabled = false
 
+    private let bellGap: TimeInterval = 0.42
+    private let clapperGap: TimeInterval = 0.125
+
     private let bellData: Data?
     private let clapperData: Data?
     private let silenceData: Data?
 
     private var activePlayers: [AVAudioPlayer] = []
     private var pendingStrikes: [DispatchWorkItem] = []
+    private var pendingVibrations: [DispatchWorkItem] = []
     private var silencePlayer: AVAudioPlayer?
     private var isSessionActive = false
     private var keepAliveWanted = false
@@ -142,26 +146,32 @@ final class AudioController {
 
     func playBell(strikes: Int) {
         if soundEnabled {
-            playSequence(strikes: strikes, gap: 0.42, data: bellData, volume: 1.0)
+            playSequence(strikes: strikes, gap: bellGap, data: bellData, volume: 1.0)
         }
         if vibrationEnabled {
-            vibrate(style: strikes >= 3 ? .heavy : .medium)
+            vibrateSequence(
+                strikes: strikes,
+                gap: bellGap,
+                style: strikes >= 3 ? .heavy : .medium
+            )
         }
     }
 
     func playClapper(strikes: Int) {
         if soundEnabled {
-            playSequence(strikes: strikes, gap: 0.125, data: clapperData, volume: 0.95)
+            playSequence(strikes: strikes, gap: clapperGap, data: clapperData, volume: 0.95)
         }
         if vibrationEnabled {
-            vibrate(style: .light)
+            vibrateSequence(strikes: strikes, gap: clapperGap, style: .light)
         }
     }
 
-    /// Stops ringing sounds and cancels strikes that have not played yet.
+    /// Stops ringing sounds, vibration tails, and strikes that have not played yet.
     func silence() {
         pendingStrikes.forEach { $0.cancel() }
         pendingStrikes.removeAll()
+        pendingVibrations.forEach { $0.cancel() }
+        pendingVibrations.removeAll()
         activePlayers.forEach { $0.stop() }
         activePlayers.removeAll()
     }
@@ -170,6 +180,33 @@ final class AudioController {
         let generator = UIImpactFeedbackGenerator(style: style)
         generator.prepare()
         generator.impactOccurred()
+    }
+
+    private func vibrateSequence(
+        strikes: Int,
+        gap: TimeInterval,
+        style: UIImpactFeedbackGenerator.FeedbackStyle
+    ) {
+        guard strikes > 0 else { return }
+        // Like the audio strikes, overlapping sequences layer instead of
+        // cancelling each other; start/end/reset cancel via `silence()`.
+        for index in 0..<strikes {
+            if index == 0 {
+                vibrate(style: style)
+            } else {
+                var work: DispatchWorkItem? = nil
+                let item = DispatchWorkItem { [weak self] in
+                    guard let self else { return }
+                    if let work {
+                        self.pendingVibrations.removeAll { $0 === work }
+                    }
+                    self.vibrate(style: style)
+                }
+                work = item
+                pendingVibrations.append(item)
+                DispatchQueue.main.asyncAfter(deadline: .now() + gap * Double(index), execute: item)
+            }
+        }
     }
 
     private func playSequence(strikes: Int, gap: TimeInterval, data: Data?, volume: Float) {

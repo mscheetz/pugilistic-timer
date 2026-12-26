@@ -32,15 +32,15 @@ class TimerControllerTest {
 
     private class RecordingHaptics : Haptics {
         val bellStrikes = mutableListOf<Int>()
-        var clapperCount = 0
+        val clapperStrikes = mutableListOf<Int>()
         var cancelCount = 0
 
         override fun playBell(strikes: Int) {
             bellStrikes += strikes
         }
 
-        override fun playClapper() {
-            clapperCount += 1
+        override fun playClapper(strikes: Int) {
+            clapperStrikes += strikes
         }
 
         override fun cancel() {
@@ -66,7 +66,7 @@ class TimerControllerTest {
         assertEquals(listOf(1), sound.bellStrikes)
         assertEquals(emptyList<Int>(), sound.clapperStrikes)
         assertEquals(emptyList<Int>(), haptics.bellStrikes)
-        assertEquals(0, haptics.clapperCount)
+        assertEquals(emptyList<Int>(), haptics.clapperStrikes)
         controller.end()
     }
 
@@ -91,7 +91,35 @@ class TimerControllerTest {
         assertEquals(emptyList<Int>(), sound.bellStrikes)
         assertEquals(emptyList<Int>(), sound.clapperStrikes)
         assertEquals(listOf(1), haptics.bellStrikes)
-        assertEquals(1, haptics.clapperCount)
+        assertEquals(listOf(2), haptics.clapperStrikes)
+        controller.end()
+    }
+
+    @Test
+    fun vibrationStrikeCountsMatchEachCueSequence() {
+        val sound = RecordingSoundPlayer()
+        val haptics = RecordingHaptics()
+        val controller = TimerController(sound, haptics, clock = { 0L })
+        controller.start(
+            WorkoutConfig(
+                roundSeconds = 15,
+                warningSeconds = 5,
+                countdownSeconds = 0,
+                rounds = 2,
+                breakSeconds = 0,
+                soundEnabled = false,
+                vibrationEnabled = true,
+            ),
+        )
+        controller.tickOnlyForTest(now = 10_000L)
+        controller.tickOnlyForTest(now = 15_000L)
+        controller.tickOnlyForTest(now = 25_000L)
+        controller.tickOnlyForTest(now = 30_000L)
+
+        assertEquals(emptyList<Int>(), sound.bellStrikes)
+        assertEquals(emptyList<Int>(), sound.clapperStrikes)
+        assertEquals(listOf(1, 3, 1, 5), haptics.bellStrikes)
+        assertEquals(listOf(2, 2), haptics.clapperStrikes)
         controller.end()
     }
 

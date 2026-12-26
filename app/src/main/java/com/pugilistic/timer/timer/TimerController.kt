@@ -93,7 +93,7 @@ class TimerController(
 
             is SoundCue.Clapper -> {
                 if (config.soundEnabled) soundPlayer.playClapper(cue.strikes)
-                if (config.vibrationEnabled) haptics.playClapper()
+                if (config.vibrationEnabled) haptics.playClapper(cue.strikes)
             }
 
             SoundCue.Silence -> {

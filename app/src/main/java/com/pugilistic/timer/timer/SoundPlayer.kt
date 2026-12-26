@@ -7,6 +7,12 @@ import android.os.Handler
 import android.os.Looper
 import com.pugilistic.timer.R
 
+/** Shared strike cadence for sound cues and matching haptic feedback. */
+internal object CueTiming {
+    const val BELL_GAP_MILLIS = 420L
+    const val CLAPPER_GAP_MILLIS = 125L
+}
+
 /** Plays the bell and clapper cues. Implementations must be safe to call from the main thread. */
 interface SoundPlayer {
     /** Plays [strikes] bell strikes in a rhythmic sequence. */
@@ -74,7 +80,7 @@ class AndroidSoundPlayer(context: Context) : SoundPlayer {
     override fun playBell(strikes: Int) {
         playSequence(
             strikes = strikes,
-            gapMillis = BELL_GAP_MILLIS,
+            gapMillis = CueTiming.BELL_GAP_MILLIS,
             volume = 1f,
             sampleId = bellSampleId,
             isReady = { bellReady },
@@ -84,7 +90,7 @@ class AndroidSoundPlayer(context: Context) : SoundPlayer {
     override fun playClapper(strikes: Int) {
         playSequence(
             strikes = strikes,
-            gapMillis = CLAPPER_GAP_MILLIS,
+            gapMillis = CueTiming.CLAPPER_GAP_MILLIS,
             volume = 0.95f,
             sampleId = clapperSampleId,
             isReady = { clapperReady },
@@ -144,7 +150,5 @@ class AndroidSoundPlayer(context: Context) : SoundPlayer {
 
     private companion object {
         const val MAX_STREAMS = 16
-        const val BELL_GAP_MILLIS = 420L
-        const val CLAPPER_GAP_MILLIS = 125L
     }
 }
