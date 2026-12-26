@@ -119,7 +119,7 @@ struct SettingsPanelView: View {
 
     private var parsedRoundsInput: Int? {
         guard let value = Int(roundsInput), value >= 1 else { return nil }
-        return value
+        return min(value, Int(Int32.max))
     }
 
     // MARK: - Header
