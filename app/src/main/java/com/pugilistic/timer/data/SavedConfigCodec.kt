@@ -22,6 +22,7 @@ internal object SavedConfigCodec {
                     put(KEY_ACCENT_COLOR, config.accentColor)
                     put(KEY_SOUND_ENABLED, config.soundEnabled)
                     put(KEY_VIBRATION_ENABLED, config.vibrationEnabled)
+                    put(KEY_SKIP_REST, config.skipRest)
                 },
             )
         }
@@ -59,6 +60,10 @@ internal object SavedConfigCodec {
                                 KEY_VIBRATION_ENABLED,
                                 defaults.vibrationEnabled,
                             ),
+                            skipRest = item.optBoolean(
+                                KEY_SKIP_REST,
+                                defaults.skipRest,
+                            ),
                         ).normalized(),
                     )
                 }
@@ -78,4 +83,5 @@ internal object SavedConfigCodec {
     private const val KEY_ACCENT_COLOR = "accentColor"
     private const val KEY_SOUND_ENABLED = "soundEnabled"
     private const val KEY_VIBRATION_ENABLED = "vibrationEnabled"
+    private const val KEY_SKIP_REST = "skipRest"
 }

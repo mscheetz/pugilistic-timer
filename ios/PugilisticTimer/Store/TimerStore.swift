@@ -81,6 +81,12 @@ final class TimerStore: ObservableObject {
         publish()
     }
 
+    func skipRest() {
+        guard timer.snapshot.phase == .rest else { return }
+        timer.skipRest(now: nowMillis())
+        publish()
+    }
+
     func togglePause() {
         if snapshot.isPaused {
             resumeWorkout()
@@ -99,8 +105,8 @@ final class TimerStore: ObservableObject {
         updateSettings { $0.roundSeconds += deltaSeconds }
     }
 
-    func selectWarning(_ seconds: Int) {
-        updateSettings { $0.warningSeconds = seconds }
+    func adjustWarning(_ deltaSeconds: Int) {
+        updateSettings { $0.warningSeconds += deltaSeconds }
     }
 
     func adjustCountdown(_ deltaSeconds: Int) {
@@ -129,6 +135,10 @@ final class TimerStore: ObservableObject {
 
     func setVibrationEnabled(_ enabled: Bool) {
         updateSettings { $0.vibrationEnabled = enabled }
+    }
+
+    func setSkipRest(_ enabled: Bool) {
+        updateSettings { $0.skipRest = enabled }
     }
 
     func resetDefaults() {

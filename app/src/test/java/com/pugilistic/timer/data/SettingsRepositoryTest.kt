@@ -77,13 +77,13 @@ class SettingsRepositoryTest {
         )
 
         val loaded = withTimeout(5_000L) {
-            repository.settings.first { it.rounds == 30 }
+            repository.settings.first { it.rounds == 99 }
         }
 
         assertEquals(15, loaded.roundSeconds)
         assertEquals(10, loaded.warningSeconds)
         assertEquals(60, loaded.countdownSeconds)
-        assertEquals(30, loaded.rounds)
+        assertEquals(99, loaded.rounds)
         assertEquals(600, loaded.breakSeconds)
     }
 
@@ -151,7 +151,7 @@ class SettingsRepositoryTest {
         assertEquals(15, loaded.roundSeconds)
         assertEquals(10, loaded.warningSeconds)
         assertEquals(60, loaded.countdownSeconds)
-        assertEquals(30, loaded.rounds)
+        assertEquals(99, loaded.rounds)
         assertEquals(600, loaded.breakSeconds)
         assertEquals(0xFF2563EB.toInt(), loaded.accentColor)
 

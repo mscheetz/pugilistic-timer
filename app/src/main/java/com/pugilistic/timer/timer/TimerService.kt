@@ -394,6 +394,7 @@ class TimerService : Service() {
             breakSeconds = getIntExtra(EXTRA_BREAK_SECONDS, WorkoutConfig.DEFAULT_BREAK_SECONDS),
             soundEnabled = getBooleanExtra(EXTRA_SOUND_ENABLED, true),
             vibrationEnabled = getBooleanExtra(EXTRA_VIBRATION_ENABLED, false),
+            skipRest = getBooleanExtra(EXTRA_SKIP_REST, false),
         ).sanitized()
     }
 
@@ -410,6 +411,7 @@ class TimerService : Service() {
         private const val EXTRA_BREAK_SECONDS = "break_seconds"
         private const val EXTRA_SOUND_ENABLED = "sound_enabled"
         private const val EXTRA_VIBRATION_ENABLED = "vibration_enabled"
+        private const val EXTRA_SKIP_REST = "skip_rest"
 
         private const val ONGOING_NOTIFICATION_ID = 1001
         private const val COMPLETION_NOTIFICATION_ID = 1002
@@ -436,6 +438,7 @@ class TimerService : Service() {
                 putExtra(EXTRA_BREAK_SECONDS, safe.breakSeconds)
                 putExtra(EXTRA_SOUND_ENABLED, safe.soundEnabled)
                 putExtra(EXTRA_VIBRATION_ENABLED, safe.vibrationEnabled)
+                putExtra(EXTRA_SKIP_REST, safe.skipRest)
             }
             ContextCompat.startForegroundService(context, intent)
         }

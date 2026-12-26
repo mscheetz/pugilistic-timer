@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Refresh
@@ -57,6 +58,7 @@ import com.pugilistic.timer.timer.formatDuration
 fun SettingsPanel(
     settings: AppSettings,
     callbacks: TimerCallbacks,
+    onEditTime: (TimeField) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -103,15 +105,24 @@ fun SettingsPanel(
             }
 
             SettingsDivider()
-            RoundSetting(settings, callbacks)
+            RoundSetting(settings, callbacks, onEditTime)
             SettingsDivider()
             RoundsSetting(settings, callbacks)
             SettingsDivider()
-            RestSetting(settings, callbacks)
+            RestSetting(settings, callbacks, onEditTime)
             SettingsDivider()
-            WarningSetting(settings, callbacks)
+            ToggleSetting(
+                icon = Icons.Rounded.FastForward,
+                title = "Skip rest",
+                subtitle = "Go straight to the next round",
+                checked = settings.skipRest,
+                toggleDescription = "Skip rest between rounds",
+                onCheckedChange = callbacks::setSkipRest,
+            )
             SettingsDivider()
-            CountdownSetting(settings, callbacks)
+            WarningSetting(settings, callbacks, onEditTime)
+            SettingsDivider()
+            CountdownSetting(settings, callbacks, onEditTime)
             SettingsDivider()
             ToggleSetting(
                 icon = Icons.AutoMirrored.Rounded.VolumeUp,
@@ -199,6 +210,8 @@ private fun SettingHeader(
     title: String,
     subtitle: String,
     value: String,
+    onValueClick: (() -> Unit)? = null,
+    valueDescription: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -230,24 +243,52 @@ private fun SettingHeader(
             )
         }
         Spacer(Modifier.width(8.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.headlineMedium,
-            color = colors.onSurface,
-            maxLines = 1,
-            softWrap = false,
-        )
+        if (onValueClick != null) {
+            Surface(
+                onClick = onValueClick,
+                shape = RoundedCornerShape(10.dp),
+                color = colors.surfaceContainerHigh,
+                contentColor = colors.onSurface,
+                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f)),
+                modifier = Modifier.semantics {
+                    contentDescription = valueDescription ?: "Edit $title"
+                },
+            ) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                )
+            }
+        } else {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineMedium,
+                color = colors.onSurface,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RoundSetting(settings: AppSettings, callbacks: TimerCallbacks) {
+private fun RoundSetting(
+    settings: AppSettings,
+    callbacks: TimerCallbacks,
+    onEditTime: (TimeField) -> Unit,
+) {
     SettingHeader(
         icon = Icons.Rounded.Timer,
         title = "Round timer",
         subtitle = "Length of each round",
         value = formatDuration(settings.roundSeconds),
+        onValueClick = { onEditTime(TimeField.ROUND) },
+        valueDescription = "Edit round timer",
     )
     // FlowRow lets the steppers drop onto a second line on narrow screens or
     // with large accessibility font scales instead of clipping.
@@ -299,7 +340,7 @@ private fun RoundsSetting(settings: AppSettings, callbacks: TimerCallbacks) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "1 to ${WorkoutConfig.MAX_ROUNDS} rounds",
+            text = "Any number of rounds",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
@@ -314,19 +355,25 @@ private fun RoundsSetting(settings: AppSettings, callbacks: TimerCallbacks) {
         StepButton(
             label = "+1",
             description = "Increase rounds by one",
-            enabled = settings.rounds < WorkoutConfig.MAX_ROUNDS,
+            enabled = true,
             onClick = { callbacks.adjustRounds(1) },
         )
     }
 }
 
 @Composable
-private fun RestSetting(settings: AppSettings, callbacks: TimerCallbacks) {
+private fun RestSetting(
+    settings: AppSettings,
+    callbacks: TimerCallbacks,
+    onEditTime: (TimeField) -> Unit,
+) {
     SettingHeader(
         icon = Icons.Rounded.Bedtime,
         title = "Rest between rounds",
         subtitle = "Recovery time after each round",
         value = formatDuration(settings.breakSeconds),
+        onValueClick = { onEditTime(TimeField.REST) },
+        valueDescription = "Edit rest between rounds",
     )
     Row(
         modifier = Modifier
@@ -360,41 +407,66 @@ private fun RestSetting(settings: AppSettings, callbacks: TimerCallbacks) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WarningSetting(settings: AppSettings, callbacks: TimerCallbacks) {
+private fun WarningSetting(
+    settings: AppSettings,
+    callbacks: TimerCallbacks,
+    onEditTime: (TimeField) -> Unit,
+) {
+    val maxWarning = (settings.roundSeconds - WorkoutConfig.MIN_WARNING_GAP_SECONDS).coerceAtLeast(0)
     SettingHeader(
         icon = Icons.Rounded.NotificationsActive,
         title = "Warning backoff",
-        subtitle = "Clapper sounds before the round ends",
-        value = "${settings.warningSeconds}s",
+        subtitle = "Wooden clapper before the round ends",
+        value = if (settings.warningSeconds == 0) "0s" else "${settings.warningSeconds}s",
+        onValueClick = { onEditTime(TimeField.WARNING) },
+        valueDescription = "Edit warning backoff",
     )
-    val maxWarning = (settings.roundSeconds - WorkoutConfig.MIN_WARNING_GAP_SECONDS).coerceAtLeast(0)
-    FlowRow(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppSettings.WARNING_PRESETS_SECONDS.forEach { seconds ->
-            ChoiceChip(
-                label = "${seconds}s",
-                selected = settings.warningSeconds == seconds,
-                enabled = seconds <= maxWarning,
-                onClick = { callbacks.selectWarning(seconds) },
-            )
-        }
+        Text(
+            text = if (settings.warningSeconds == 0) {
+                "No warning"
+            } else {
+                "Up to ${formatDuration(maxWarning)}"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        StepButton(
+            label = "-5",
+            description = "Decrease warning backoff by 5 seconds",
+            enabled = settings.warningSeconds > 0,
+            onClick = { callbacks.adjustWarning(-AppSettings.WARNING_STEP_SECONDS) },
+        )
+        Spacer(Modifier.width(6.dp))
+        StepButton(
+            label = "+5",
+            description = "Increase warning backoff by 5 seconds",
+            enabled = settings.warningSeconds < maxWarning,
+            onClick = { callbacks.adjustWarning(AppSettings.WARNING_STEP_SECONDS) },
+        )
     }
 }
 
 @Composable
-private fun CountdownSetting(settings: AppSettings, callbacks: TimerCallbacks) {
+private fun CountdownSetting(
+    settings: AppSettings,
+    callbacks: TimerCallbacks,
+    onEditTime: (TimeField) -> Unit,
+) {
     SettingHeader(
         icon = Icons.Rounded.HourglassEmpty,
         title = "Start countdown",
         subtitle = "Lead-in before the first bell",
         value = formatDuration(settings.countdownSeconds),
+        onValueClick = { onEditTime(TimeField.COUNTDOWN) },
+        valueDescription = "Edit start countdown",
     )
     Row(
         modifier = Modifier

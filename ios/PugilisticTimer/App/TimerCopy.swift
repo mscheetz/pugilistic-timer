@@ -6,7 +6,7 @@ import Foundation
 func phaseBadgeText(for state: TimerSnapshot) -> String {
     switch state.phase {
     case .idle:
-        return "READY TO TRAIN"
+        return ""
     case .countdown:
         return state.isPaused ? "PAUSED" : "GET READY"
     case .round:
@@ -58,9 +58,14 @@ func statusLine(settings: AppSettings, state: TimerSnapshot) -> String {
 
 private func idleSummary(_ settings: AppSettings) -> String {
     let roundsLabel = settings.rounds == 1 ? "1 round" : "\(settings.rounds) rounds"
-    let restLabel = settings.breakSeconds == 0
-        ? "no rest"
-        : "\(formatDuration(seconds: settings.breakSeconds)) rest"
+    let restLabel: String
+    if settings.skipRest {
+        restLabel = "rest skipped"
+    } else if settings.breakSeconds == 0 {
+        restLabel = "no rest"
+    } else {
+        restLabel = "\(formatDuration(seconds: settings.breakSeconds)) rest"
+    }
     let countdownLabel = settings.countdownSeconds == 0
         ? "no countdown"
         : "\(formatDuration(seconds: settings.countdownSeconds)) countdown"
@@ -85,7 +90,15 @@ func timerDescription(settings: AppSettings, state: TimerSnapshot, timeText: Str
     switch state.phase {
     case .idle:
         let roundsLabel = settings.rounds == 1 ? "1 round" : "\(settings.rounds) rounds"
-        return "Round length \(timeText). \(roundsLabel), \(formatDuration(seconds: settings.breakSeconds)) rest, \(formatDuration(seconds: settings.countdownSeconds)) countdown."
+        let restLabel: String
+        if settings.skipRest {
+            restLabel = "rest skipped"
+        } else if settings.breakSeconds == 0 {
+            restLabel = "no rest"
+        } else {
+            restLabel = "\(formatDuration(seconds: settings.breakSeconds)) rest"
+        }
+        return "Round length \(timeText). \(roundsLabel), \(restLabel), \(formatDuration(seconds: settings.countdownSeconds)) countdown."
     case .countdown:
         return "Get ready. \(timeText) until Round 1.\(pausedSuffix)"
     case .round:

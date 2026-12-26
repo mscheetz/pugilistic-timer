@@ -15,6 +15,7 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(AccentColors.displayName(defaults.accentColor), "Red")
         XCTAssertTrue(defaults.soundEnabled)
         XCTAssertFalse(defaults.vibrationEnabled)
+        XCTAssertFalse(defaults.skipRest)
     }
 
     func testAccentColorIsForcedOpaqueWhenNormalized() {
@@ -25,8 +26,8 @@ final class AppSettingsTests: XCTestCase {
 
     func testRoundPresetsIncludeThreeAndFiveMinutes() {
         XCTAssertEqual(AppSettings.roundPresets, [180, 300])
-        XCTAssertEqual(AppSettings.warningPresets, [5, 10, 15, 20, 30])
         XCTAssertEqual(AppSettings.roundStepSeconds, 15)
+        XCTAssertEqual(AppSettings.warningStepSeconds, 5)
         XCTAssertEqual(AppSettings.countdownStepSeconds, 5)
         XCTAssertEqual(AppSettings.breakStepSeconds, 15)
     }
@@ -61,7 +62,7 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(wild.roundSeconds, 15)
         XCTAssertEqual(wild.warningSeconds, 10)
         XCTAssertEqual(wild.countdownSeconds, 60)
-        XCTAssertEqual(wild.rounds, 30)
+        XCTAssertEqual(wild.rounds, 99)
         XCTAssertEqual(wild.breakSeconds, 600)
         XCTAssertEqual(wild.themeMode, .system)
     }

@@ -31,8 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
@@ -66,6 +65,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -102,6 +102,7 @@ fun TimerScreen(
     var showAccentDialog by rememberSaveable { mutableStateOf(false) }
     var askedForNotifications by rememberSaveable { mutableStateOf(false) }
     var fullscreenRequested by rememberSaveable { mutableStateOf(false) }
+    var editingTimeField by remember { mutableStateOf<TimeField?>(null) }
     val isFullscreen = fullscreenRequested && state.isActive
 
     // The launcher is required to show the system dialog on Android 13+.
@@ -141,6 +142,15 @@ fun TimerScreen(
                 showAccentDialog = false
                 callbacks.selectAccentColor(color)
             },
+        )
+    }
+
+    editingTimeField?.let { field ->
+        TimeEditorDialog(
+            field = field,
+            settings = settings,
+            callbacks = callbacks,
+            onDismiss = { editingTimeField = null },
         )
     }
 
@@ -250,15 +260,20 @@ fun TimerScreen(
                         onRequestStart = requestStart,
                         onRequestEnd = { showEndDialog = true },
                         onEnterFullscreen = { fullscreenRequested = true },
+                        onEditRoundTime = { editingTimeField = TimeField.ROUND },
                     )
 
                     if (state.phase == TimerPhase.IDLE) {
-                        SettingsPanel(settings = settings, callbacks = callbacks)
+                        SettingsPanel(
+                            settings = settings,
+                            callbacks = callbacks,
+                            onEditTime = { editingTimeField = it },
+                        )
                         SavedConfigsCard(
                             savedConfigs = savedConfigs,
                             callbacks = callbacks,
                         )
-                        BackgroundAudioNote()
+                        AppVersionLabel()
                     }
                 }
             }
@@ -482,34 +497,26 @@ private fun EndWorkoutDialog(
 }
 
 @Composable
-private fun BackgroundAudioNote() {
-    val colors = MaterialTheme.colorScheme
-    Row(
+private fun AppVersionLabel() {
+    val context = LocalContext.current
+    val versionName = remember {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "1.0.0"
+    }
+    Text(
+        text = "Version $versionName",
+        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.0.sp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-            contentDescription = null,
-            tint = colors.onSurfaceVariant,
-            modifier = Modifier
-                .padding(top = 1.dp)
-                .size(18.dp),
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = "Audio cues mix with your music, and the timer keeps running in the " +
-                "background with pause and end controls in your notifications.",
-            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-            color = colors.onSurfaceVariant,
-        )
-    }
+            .padding(vertical = 2.dp),
+    )
 }
 
 private fun themeIcon(mode: ThemeMode): ImageVector = when (mode) {
-    ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
+    ThemeMode.SYSTEM -> Icons.Rounded.Contrast
     ThemeMode.LIGHT -> Icons.Rounded.LightMode
     ThemeMode.DARK -> Icons.Rounded.DarkMode
 }

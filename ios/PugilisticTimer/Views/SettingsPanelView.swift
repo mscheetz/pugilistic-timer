@@ -1,10 +1,61 @@
+import Foundation
 import SwiftUI
+
+/// Settings values that open the scrolling minutes/seconds time editor.
+enum TimeEditorField: String, Identifiable {
+    case round
+    case warning
+    case countdown
+    case rest
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .round: return "Round timer"
+        case .warning: return "Warning backoff"
+        case .countdown: return "Start countdown"
+        case .rest: return "Rest between rounds"
+        }
+    }
+
+    func currentSeconds(_ settings: AppSettings) -> Int {
+        switch self {
+        case .round: return settings.roundSeconds
+        case .warning: return settings.warningSeconds
+        case .countdown: return settings.countdownSeconds
+        case .rest: return settings.breakSeconds
+        }
+    }
+
+    var minSeconds: Int {
+        switch self {
+        case .round: return WorkoutConfig.minRoundSeconds
+        default: return 0
+        }
+    }
+
+    func maxSeconds(_ settings: AppSettings) -> Int {
+        switch self {
+        case .round:
+            return WorkoutConfig.maxRoundSeconds
+        case .warning:
+            return max(settings.roundSeconds - WorkoutConfig.minWarningGapSeconds, 0)
+        case .countdown:
+            return WorkoutConfig.maxCountdownSeconds
+        case .rest:
+            return WorkoutConfig.maxBreakSeconds
+        }
+    }
+}
 
 /// Settings card shown while no workout is active. Each control applies
 /// immediately; TimerStore clamps values and persists them.
 struct SettingsPanelView: View {
     @EnvironmentObject private var store: TimerStore
     @Environment(\.appTheme) private var theme
+
+    let onEditTime: (TimeEditorField) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -15,6 +66,8 @@ struct SettingsPanelView: View {
             roundsSetting
             settingsDivider
             restSetting
+            settingsDivider
+            skipRestSetting
             settingsDivider
             warningSetting
             settingsDivider
@@ -84,7 +137,9 @@ struct SettingsPanelView: View {
                 icon: "stopwatch",
                 title: "Round timer",
                 subtitle: "Length of each round",
-                value: formatDuration(seconds: store.settings.roundSeconds)
+                value: formatDuration(seconds: store.settings.roundSeconds),
+                valueAction: { onEditTime(.round) },
+                valueDescription: "Edit round timer"
             )
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
@@ -142,7 +197,7 @@ struct SettingsPanelView: View {
                 value: "\(store.settings.rounds)"
             )
             HStack(spacing: 8) {
-                Text("1 to \(WorkoutConfig.maxRounds) rounds")
+                Text("Any number of rounds")
                     .font(.system(size: 12))
                     .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
                 Spacer(minLength: 8)
@@ -155,7 +210,7 @@ struct SettingsPanelView: View {
                 stepButton(
                     label: "+1",
                     description: "Increase rounds by one",
-                    enabled: store.settings.rounds < WorkoutConfig.maxRounds,
+                    enabled: true,
                     action: { store.adjustRounds(1) }
                 )
             }
@@ -172,7 +227,9 @@ struct SettingsPanelView: View {
                 icon: "moon.fill",
                 title: "Rest between rounds",
                 subtitle: "Recovery time after each round",
-                value: formatDuration(seconds: breakSeconds)
+                value: formatDuration(seconds: breakSeconds),
+                valueAction: { onEditTime(.rest) },
+                valueDescription: "Edit rest between rounds"
             )
             HStack(spacing: 8) {
                 Text(hint)
@@ -195,32 +252,52 @@ struct SettingsPanelView: View {
         }
     }
 
+    private var skipRestSetting: some View {
+        toggleSetting(
+            icon: "forward.fill",
+            title: "Skip rest",
+            subtitle: "Go straight to the next round",
+            isOn: Binding(
+                get: { store.settings.skipRest },
+                set: { store.setSkipRest($0) }
+            ),
+            description: "Skip rest between rounds"
+        )
+    }
+
     private var warningSetting: some View {
         let roundSeconds = store.settings.roundSeconds
         let maxWarning = max(roundSeconds - WorkoutConfig.minWarningGapSeconds, 0)
+        let warningSeconds = store.settings.warningSeconds
+        let hint = warningSeconds == 0
+            ? "No warning"
+            : "Up to \(formatDuration(seconds: maxWarning))"
         return VStack(alignment: .leading, spacing: 12) {
             settingHeader(
                 icon: "bell.fill",
                 title: "Warning backoff",
-                subtitle: "Clapper sounds before the round ends",
-                value: "\(store.settings.warningSeconds)s"
+                subtitle: "Wooden clapper before the round ends",
+                value: "\(warningSeconds)s",
+                valueAction: { onEditTime(.warning) },
+                valueDescription: "Edit warning backoff"
             )
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) {
-                    ForEach(AppSettings.warningPresets, id: \.self) { seconds in
-                        warningChip(seconds: seconds, maxWarning: maxWarning)
-                    }
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 6) {
-                        ForEach(Array(AppSettings.warningPresets.dropLast()), id: \.self) { seconds in
-                            warningChip(seconds: seconds, maxWarning: maxWarning)
-                        }
-                    }
-                    if let last = AppSettings.warningPresets.last {
-                        warningChip(seconds: last, maxWarning: maxWarning)
-                    }
-                }
+            HStack(spacing: 8) {
+                Text(hint)
+                    .font(.system(size: 12))
+                    .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
+                Spacer(minLength: 8)
+                stepButton(
+                    label: "-5",
+                    description: "Decrease warning backoff by 5 seconds",
+                    enabled: warningSeconds > 0,
+                    action: { store.adjustWarning(-AppSettings.warningStepSeconds) }
+                )
+                stepButton(
+                    label: "+5",
+                    description: "Increase warning backoff by 5 seconds",
+                    enabled: warningSeconds < maxWarning,
+                    action: { store.adjustWarning(AppSettings.warningStepSeconds) }
+                )
             }
         }
     }
@@ -235,7 +312,9 @@ struct SettingsPanelView: View {
                 icon: "hourglass",
                 title: "Start countdown",
                 subtitle: "Lead-in before the first bell",
-                value: formatDuration(seconds: countdownSeconds)
+                value: formatDuration(seconds: countdownSeconds),
+                valueAction: { onEditTime(.countdown) },
+                valueDescription: "Edit start countdown"
             )
             HStack(spacing: 8) {
                 Text(hint)
@@ -327,7 +406,9 @@ struct SettingsPanelView: View {
         icon: String,
         title: String,
         subtitle: String,
-        value: String
+        value: String,
+        valueAction: (() -> Void)? = nil,
+        valueDescription: String? = nil
     ) -> some View {
         HStack(spacing: 12) {
             ZStack {
@@ -352,21 +433,38 @@ struct SettingsPanelView: View {
 
             Spacer(minLength: 8)
 
-            Text(value)
-                .font(.barlowBold(28))
-                .foregroundColor(Color(argb: theme.colors.onSurface))
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
+            if let valueAction {
+                Button(action: valueAction) {
+                    Text(value)
+                        .font(.barlowBold(22))
+                        .foregroundColor(Color(argb: theme.colors.onSurface))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(Color(argb: theme.colors.surfaceHigh))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(
+                                    Color(argb: theme.colors.outlineVariant).opacity(0.55),
+                                    lineWidth: 1
+                                )
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(valueDescription ?? "Edit \(title)"))
+            } else {
+                Text(value)
+                    .font(.barlowBold(28))
+                    .foregroundColor(Color(argb: theme.colors.onSurface))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
         }
-    }
-
-    private func warningChip(seconds: Int, maxWarning: Int) -> some View {
-        choiceChip(
-            label: "\(seconds)s",
-            selected: store.settings.warningSeconds == seconds,
-            enabled: seconds <= maxWarning,
-            action: { store.selectWarning(seconds) }
-        )
     }
 
     private func choiceChip(
@@ -415,7 +513,9 @@ struct SettingsPanelView: View {
         action: @escaping () -> Void
     ) -> some View {
         let container = Color(argb: theme.colors.surfaceHigh).opacity(enabled ? 1 : 0.45)
-        let content = Color(argb: theme.colors.onSurface).opacity(enabled ? 1 : 0.35)
+        let content = enabled
+            ? Color(argb: theme.colors.onSurface)
+            : Color(argb: theme.colors.onSurface).opacity(0.35)
         let border = enabled
             ? Color(argb: theme.colors.outlineVariant).opacity(0.65)
             : Color.clear
@@ -437,5 +537,124 @@ struct SettingsPanelView: View {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .accessibilityLabel(Text(description))
+    }
+}
+
+// MARK: - Time editor sheet
+
+struct TimeEditorSheet: View {
+    @Environment(\.appTheme) private var theme
+
+    let field: TimeEditorField
+    let settings: AppSettings
+    let onCancel: () -> Void
+    let onConfirm: (Int) -> Void
+
+    @State private var minutes: Int
+    @State private var seconds: Int
+
+    init(
+        field: TimeEditorField,
+        settings: AppSettings,
+        onCancel: @escaping () -> Void,
+        onConfirm: @escaping (Int) -> Void
+    ) {
+        self.field = field
+        self.settings = settings
+        self.onCancel = onCancel
+        self.onConfirm = onConfirm
+        let initial = field.currentSeconds(settings)
+        _minutes = State(initialValue: initial / 60)
+        _seconds = State(initialValue: initial % 60)
+    }
+
+    private var minSeconds: Int { field.minSeconds }
+    private var maxSeconds: Int { field.maxSeconds(settings) }
+    private var maxMinutes: Int { maxSeconds / 60 }
+
+    private func maxSecondPart(for minutes: Int) -> Int {
+        minutes >= maxMinutes ? maxSeconds % 60 : 59
+    }
+
+    private var totalSeconds: Int {
+        minutes * 60 + min(seconds, maxSecondPart(for: minutes))
+    }
+
+    var body: some View {
+        let maxSec = max(maxSecondPart(for: minutes), 0)
+        VStack(spacing: 14) {
+            HStack {
+                Button("CANCEL", action: onCancel)
+                    .font(.barlowBold(14))
+                    .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
+                Spacer()
+                Text(field.title)
+                    .font(.barlowBold(20))
+                    .foregroundColor(Color(argb: theme.colors.onSurface))
+                Spacer()
+                Button("SET") {
+                    let clamped = min(max(totalSeconds, minSeconds), maxSeconds)
+                    onConfirm(clamped)
+                }
+                .font(.barlowBold(14))
+                .foregroundColor(Color(argb: theme.colors.primary))
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+
+            Text("Scroll to set minutes and seconds.")
+                .font(.system(size: 13))
+                .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
+
+            HStack(spacing: 12) {
+                VStack(spacing: 2) {
+                    Picker("Minutes", selection: $minutes) {
+                        ForEach(0...maxMinutes, id: \.self) { value in
+                            Text(String(format: "%02d", value)).tag(value)
+                        }
+                    }
+                    .pickerStyle(.wheel)
+                    .frame(height: 160)
+                    .clipped()
+                    Text("MIN")
+                        .font(.barlowBold(11))
+                        .tracking(1.4)
+                        .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
+                }
+                .frame(maxWidth: .infinity)
+
+                VStack(spacing: 2) {
+                    Picker("Seconds", selection: $seconds) {
+                        ForEach(0...maxSec, id: \.self) { value in
+                            Text(String(format: "%02d", value)).tag(value)
+                        }
+                    }
+                    .pickerStyle(.wheel)
+                    .frame(height: 160)
+                    .clipped()
+                    Text("SEC")
+                        .font(.barlowBold(11))
+                        .tracking(1.4)
+                        .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, 20)
+
+            Text("Selected: \(formatDuration(seconds: min(max(totalSeconds, minSeconds), maxSeconds)))")
+                .font(.barlowBold(15))
+                .foregroundColor(Color(argb: theme.colors.primary))
+                .padding(.bottom, 14)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Color(argb: theme.colors.background).ignoresSafeArea())
+        .onChange(of: minutes) { newMinutes in
+            let newMax = max(maxSecondPart(for: newMinutes), 0)
+            if seconds > newMax {
+                seconds = newMax
+            }
+        }
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
     }
 }

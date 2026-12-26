@@ -9,6 +9,7 @@ struct TimerHeroView: View {
 
     let onRequestEnd: () -> Void
     let onEnterFullscreen: () -> Void
+    let onEditRoundTime: () -> Void
 
     var body: some View {
         let state = store.snapshot
@@ -27,39 +28,43 @@ struct TimerHeroView: View {
         let description = timerDescription(settings: settings, state: state, timeText: timeText)
 
         VStack(spacing: 0) {
-            ZStack {
-                PhaseBadge(text: badgeText, accent: accent)
-                if isActive {
-                    HStack {
-                        Spacer()
-                        Button(action: onEnterFullscreen) {
-                            ZStack {
-                                Circle()
-                                    .fill(Color(argb: theme.colors.surfaceHigh))
-                                Circle()
-                                    .stroke(
-                                        Color(argb: theme.colors.outlineVariant).opacity(0.55),
-                                        lineWidth: 1
-                                    )
-                                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundColor(Color(argb: theme.colors.onSurface))
+            if !isIdle {
+                ZStack {
+                    PhaseBadge(text: badgeText, accent: accent)
+                    if isActive {
+                        HStack {
+                            Spacer()
+                            Button(action: onEnterFullscreen) {
+                                ZStack {
+                                    Circle()
+                                        .fill(Color(argb: theme.colors.surfaceHigh))
+                                    Circle()
+                                        .stroke(
+                                            Color(argb: theme.colors.outlineVariant).opacity(0.55),
+                                            lineWidth: 1
+                                        )
+                                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundColor(Color(argb: theme.colors.onSurface))
+                                }
+                                .frame(width: 40, height: 40)
                             }
-                            .frame(width: 40, height: 40)
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Enter full screen"))
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Enter full screen"))
                     }
                 }
-            }
-            .frame(minHeight: 40)
+                .frame(minHeight: 40)
 
-            Spacer().frame(height: 16)
+                Spacer().frame(height: 16)
+            } else {
+                Spacer().frame(height: 6)
+            }
 
             GeometryReader { proxy in
                 let diameter = min(max(proxy.size.width - 12, 160), 296)
                 let timerSize = regularTimerFontSize(timeText: timeText, diameter: diameter)
-                TimerRingContent(
+                let ring = TimerRingContent(
                     diameter: diameter,
                     timeText: timeText,
                     caption: caption,
@@ -75,6 +80,15 @@ struct TimerHeroView: View {
                     glowExtra: 12,
                     description: description
                 )
+                Group {
+                    if isIdle {
+                        Button(action: onEditRoundTime) { ring }
+                            .buttonStyle(.plain)
+                            .accessibilityHint(Text("Tap to edit the round time"))
+                    } else {
+                        ring
+                    }
+                }
                 .frame(width: proxy.size.width, height: proxy.size.height)
             }
             .frame(height: 300)
@@ -144,18 +158,31 @@ struct TimerHeroView: View {
                 .buttonStyle(.plain)
             }
         } else {
-            HStack(spacing: 12) {
-                PrimaryActionButton(
-                    text: state.isPaused ? "RESUME" : "PAUSE",
-                    systemImage: state.isPaused ? "play.fill" : "pause.fill",
-                    action: { store.togglePause() }
-                )
-                .frame(maxWidth: .infinity)
-                OutlinedActionButton(
-                    text: "END",
-                    systemImage: "stop.fill",
-                    action: onRequestEnd
-                )
+            VStack(spacing: 8) {
+                HStack(spacing: 12) {
+                    PrimaryActionButton(
+                        text: state.isPaused ? "RESUME" : "PAUSE",
+                        systemImage: state.isPaused ? "play.fill" : "pause.fill",
+                        action: { store.togglePause() }
+                    )
+                    .frame(maxWidth: .infinity)
+                    OutlinedActionButton(
+                        text: "END",
+                        systemImage: "stop.fill",
+                        action: onRequestEnd
+                    )
+                }
+                if state.phase == .rest {
+                    Button(action: { store.skipRest() }) {
+                        Text("SKIP REST")
+                            .font(.barlowBold(16))
+                            .tracking(1.4)
+                            .foregroundColor(Color(argb: theme.colors.primary))
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
     }

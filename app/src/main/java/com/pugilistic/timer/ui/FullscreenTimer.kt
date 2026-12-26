@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pugilistic.timer.data.AppSettings
+import com.pugilistic.timer.timer.TimerPhase
 import com.pugilistic.timer.timer.TimerSnapshot
 import com.pugilistic.timer.timer.formatRemaining
 
@@ -249,46 +251,68 @@ private fun FullscreenControls(
     foreground: Color,
     background: Color,
 ) {
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Inverted button: onPrimary fill with the accent colour as its text.
-        PrimaryActionButton(
-            text = if (state.isPaused) "RESUME" else "PAUSE",
-            icon = if (state.isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-            onClick = if (state.isPaused) callbacks::resumeWorkout else callbacks::pauseWorkout,
-            modifier = Modifier.weight(1f),
-            minHeight = 62.dp,
-            containerColor = foreground,
-            contentColor = background,
-        )
-        OutlinedButton(
-            onClick = onRequestEnd,
-            modifier = Modifier.heightIn(min = 62.dp),
-            shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(1.dp, foreground.copy(alpha = 0.42f)),
-            colors = ButtonDefaults.outlinedButtonColors(
-                containerColor = foreground.copy(alpha = 0.12f),
-                contentColor = foreground,
-            ),
-            contentPadding = PaddingValues(horizontal = 20.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Stop,
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
+            // Inverted button: onPrimary fill with the accent colour as its text.
+            PrimaryActionButton(
+                text = if (state.isPaused) "RESUME" else "PAUSE",
+                icon = if (state.isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                onClick = if (state.isPaused) callbacks::resumeWorkout else callbacks::pauseWorkout,
+                modifier = Modifier.weight(1f),
+                minHeight = 62.dp,
+                containerColor = foreground,
+                contentColor = background,
             )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "END",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.4.sp,
+            OutlinedButton(
+                onClick = onRequestEnd,
+                modifier = Modifier.heightIn(min = 62.dp),
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, foreground.copy(alpha = 0.42f)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = foreground.copy(alpha = 0.12f),
+                    contentColor = foreground,
                 ),
-                maxLines = 1,
-            )
+                contentPadding = PaddingValues(horizontal = 20.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Stop,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "END",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.4.sp,
+                    ),
+                    maxLines = 1,
+                )
+            }
+        }
+        if (state.phase == TimerPhase.BREAK) {
+            TextButton(
+                onClick = callbacks::skipRest,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(
+                    text = "SKIP REST",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.4.sp,
+                    ),
+                    color = foreground,
+                )
+            }
         }
     }
 }

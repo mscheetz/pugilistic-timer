@@ -60,6 +60,14 @@ class TimerController(
         scheduleTicker()
     }
 
+    /** Ends the current rest early and starts the next round. */
+    fun skipRest() {
+        if (timer.snapshot.phase != TimerPhase.BREAK) return
+        timer.skipRest(clock())
+        publish()
+        scheduleTicker()
+    }
+
     /** Ends the workout (or dismisses a completed one) and returns to idle. */
     fun end() {
         handler.removeCallbacks(tickRunnable)

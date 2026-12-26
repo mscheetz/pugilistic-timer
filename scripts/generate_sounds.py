@@ -105,16 +105,22 @@ def make_bell() -> list[float]:
 
 
 def make_clapper() -> list[float]:
-    """A dry wooden clapper strike: a sharp knock with quick decay."""
-    duration = 0.16
+    """A warm, hollow wooden block strike with a dry knock.
+
+    Low and mid wood-bar modes dominate, while high metallic partials are kept
+    quiet and the contact noise is low-passed so the cue reads as wood rather
+    than plastic or metal.
+    """
+    duration = 0.22
     frame_count = int(duration * SAMPLE_RATE)
-    # (frequency Hz, amplitude, decay s, phase rad)
+    # (frequency Hz, amplitude, decay s, phase rad) — hollow box + wood bar modes
     modes = [
-        (1180.0, 0.55, 0.026, 0.0),
-        (1760.0, 0.42, 0.020, 0.7),
-        (2650.0, 0.30, 0.014, 1.4),
-        (730.0, 0.32, 0.030, 0.3),
-        (380.0, 0.38, 0.034, 0.0),  # hollow wooden body
+        (190.0, 0.34, 0.060, 0.0),  # hollow body resonance
+        (340.0, 0.42, 0.050, 0.4),
+        (520.0, 0.62, 0.042, 0.0),  # woody fundamental
+        (860.0, 0.34, 0.030, 0.8),
+        (1320.0, 0.18, 0.020, 1.5),
+        (1980.0, 0.07, 0.012, 2.0),
     ]
     rng = random.Random(2024)
     samples: list[float] = []
@@ -126,17 +132,18 @@ def make_clapper() -> list[float]:
         for frequency, amplitude, decay, phase in modes:
             value += amplitude * math.sin(2.0 * math.pi * frequency * t + phase) * math.exp(-t / decay)
 
+        # Soft, low-passed contact transient instead of a brittle high hiss.
         white = rng.uniform(-1.0, 1.0)
-        high_passed = white - 0.7 * previous_noise
-        previous_noise = white
-        value += 0.65 * high_passed * math.exp(-t / 0.010)
+        low_passed = 0.35 * white + 0.65 * previous_noise
+        previous_noise = low_passed
+        value += 0.45 * low_passed * math.exp(-t / 0.006)
 
         samples.append(value)
 
-    attack = max(1, int(0.0005 * SAMPLE_RATE))
+    attack = max(1, int(0.0008 * SAMPLE_RATE))
     for i in range(attack):
         samples[i] *= i / attack
-    _fade(samples, 0.0, 0.012)
+    _fade(samples, 0.0, 0.018)
     return _normalise(samples, peak=0.88)
 
 

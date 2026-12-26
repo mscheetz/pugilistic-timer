@@ -588,7 +588,7 @@ final class TimerEngineTests: XCTestCase {
                 roundSeconds: 1_800,
                 warningSeconds: 0,
                 countdownSeconds: 0,
-                rounds: 30,
+                rounds: 100,
                 breakSeconds: 0
             )
         )
@@ -606,5 +606,55 @@ final class TimerEngineTests: XCTestCase {
         XCTAssertEqual(WorkoutConfig.defaultCountdownSeconds, 10)
         XCTAssertEqual(WorkoutConfig.defaultRounds, 5)
         XCTAssertEqual(WorkoutConfig.defaultBreakSeconds, 60)
+    }
+
+    func testSkipRestJumpsStraightToNextRoundWithoutBreak() {
+        let recorder = CueRecorder()
+        let timer = makeTimer(recorder)
+        let config = WorkoutConfig(
+            roundSeconds: 30,
+            warningSeconds: 10,
+            countdownSeconds: 0,
+            rounds: 3,
+            breakSeconds: 60,
+            skipRest: true
+        )
+
+        timer.start(config: config, now: 0)
+        XCTAssertEqual(timer.snapshot.phase, .round)
+        XCTAssertEqual(timer.snapshot.round, 1)
+        _ = recorder.drain()
+
+        timer.tick(now: 30_000)
+        XCTAssertEqual(timer.snapshot.phase, .round)
+        XCTAssertEqual(timer.snapshot.round, 2)
+        XCTAssertEqual(recorder.drain(), [bell3, bell1])
+    }
+
+    func testSkipRestNowEndsBreakEarlyAndStartsNextRound() {
+        let recorder = CueRecorder()
+        let timer = makeTimer(recorder)
+        let config = WorkoutConfig(
+            roundSeconds: 180,
+            warningSeconds: 10,
+            countdownSeconds: 0,
+            rounds: 5,
+            breakSeconds: 60
+        )
+
+        timer.start(config: config, now: 0)
+        timer.tick(now: 180_000)
+        XCTAssertEqual(timer.snapshot.phase, .rest)
+        _ = recorder.drain()
+
+        timer.skipRest(now: 190_000)
+        XCTAssertEqual(timer.snapshot.phase, .round)
+        XCTAssertEqual(timer.snapshot.round, 2)
+        XCTAssertEqual(timer.snapshot.remainingMillis, 180_000)
+        XCTAssertEqual(recorder.drain(), [bell1])
+    }
+
+    func testNoMaxRoundsAllowsLargeRoundCounts() {
+        XCTAssertEqual(WorkoutConfig(rounds: 250).sanitized().rounds, 250)
     }
 }

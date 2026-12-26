@@ -3,6 +3,7 @@ package com.pugilistic.timer.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,6 +45,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -73,6 +75,7 @@ fun TimerHero(
     onRequestStart: () -> Unit,
     onRequestEnd: () -> Unit,
     onEnterFullscreen: () -> Unit,
+    onEditRoundTime: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -112,21 +115,25 @@ fun TimerHero(
                 .padding(horizontal = 20.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                PhaseBadge(
-                    text = badgeText,
-                    accent = accent,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-                if (isActive) {
-                    FullscreenIconButton(
-                        onClick = onEnterFullscreen,
-                        modifier = Modifier.align(Alignment.CenterEnd),
+            if (!isIdle) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    PhaseBadge(
+                        text = badgeText,
+                        accent = accent,
+                        modifier = Modifier.align(Alignment.Center),
                     )
+                    if (isActive) {
+                        FullscreenIconButton(
+                            onClick = onEnterFullscreen,
+                            modifier = Modifier.align(Alignment.CenterEnd),
+                        )
+                    }
                 }
-            }
 
-            Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(16.dp))
+            } else {
+                Spacer(Modifier.height(6.dp))
+            }
 
             TimerRing(
                 timeText = timeText,
@@ -134,6 +141,7 @@ fun TimerHero(
                 ringFraction = ringFraction,
                 accent = accent,
                 description = description,
+                onClick = if (isIdle) onEditRoundTime else null,
             )
 
             if (state.phase != TimerPhase.IDLE && state.totalRounds <= MAX_VISIBLE_PIPS) {
@@ -163,42 +171,64 @@ fun TimerHero(
                 }
 
                 isActive -> {
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        PrimaryActionButton(
-                            text = if (state.isPaused) "RESUME" else "PAUSE",
-                            icon = if (state.isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                            onClick = if (state.isPaused) callbacks::resumeWorkout else callbacks::pauseWorkout,
-                            modifier = Modifier.weight(1f),
-                        )
-                        OutlinedButton(
-                            onClick = onRequestEnd,
-                            modifier = Modifier.heightIn(min = 58.dp),
-                            shape = RoundedCornerShape(18.dp),
-                            border = BorderStroke(1.dp, colors.outlineVariant),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = colors.surfaceContainerHigh.copy(alpha = 0.6f),
-                                contentColor = colors.onSurface,
-                            ),
-                            contentPadding = PaddingValues(horizontal = 18.dp),
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Stop,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
+                            PrimaryActionButton(
+                                text = if (state.isPaused) "RESUME" else "PAUSE",
+                                icon = if (state.isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                                onClick = if (state.isPaused) callbacks::resumeWorkout else callbacks::pauseWorkout,
+                                modifier = Modifier.weight(1f),
                             )
-                            Spacer(Modifier.width(7.dp))
-                            Text(
-                                text = "END",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.4.sp,
+                            OutlinedButton(
+                                onClick = onRequestEnd,
+                                modifier = Modifier.heightIn(min = 58.dp),
+                                shape = RoundedCornerShape(18.dp),
+                                border = BorderStroke(1.dp, colors.outlineVariant),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = colors.surfaceContainerHigh.copy(alpha = 0.6f),
+                                    contentColor = colors.onSurface,
                                 ),
-                                maxLines = 1,
-                            )
+                                contentPadding = PaddingValues(horizontal = 18.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Stop,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Text(
+                                    text = "END",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.4.sp,
+                                    ),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        if (state.phase == TimerPhase.BREAK) {
+                            TextButton(
+                                onClick = callbacks::skipRest,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp),
+                            ) {
+                                Text(
+                                    text = "SKIP REST",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.4.sp,
+                                    ),
+                                    color = colors.primary,
+                                )
+                            }
                         }
                     }
                 }
@@ -304,6 +334,7 @@ private fun TimerRing(
     ringFraction: Float,
     accent: Color,
     description: String,
+    onClick: (() -> Unit)? = null,
 ) {
     val trackColor = LocalTimerPalette.current.ringTrack
     val textColor = MaterialTheme.colorScheme.onSurface
@@ -321,10 +352,23 @@ private fun TimerRing(
         val maxTimerSize = if (timeText.length >= 5) 78f else 88f
         val timerSize = minOf(maxTimerSize, fittedSize).coerceAtLeast(28f).sp
 
+        val interactionModifier = if (onClick != null) {
+            Modifier.clickable(role = Role.Button, onClick = onClick)
+        } else {
+            Modifier
+        }
+        val semanticsModifier = if (onClick != null) {
+            Modifier.semantics(mergeDescendants = true) {
+                this.contentDescription = description
+            }
+        } else {
+            Modifier.clearAndSetSemantics { this.contentDescription = description }
+        }
         Box(
             modifier = Modifier
                 .size(ringSize)
-                .clearAndSetSemantics { this.contentDescription = description },
+                .then(interactionModifier)
+                .then(semanticsModifier),
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.matchParentSize()) {
@@ -481,7 +525,7 @@ internal fun phaseAccent(state: TimerSnapshot, palette: TimerPalette): Color = w
 }
 
 internal fun phaseBadgeText(state: TimerSnapshot): String = when (state.phase) {
-    TimerPhase.IDLE -> "READY TO TRAIN"
+    TimerPhase.IDLE -> ""
     TimerPhase.COUNTDOWN -> if (state.isPaused) "PAUSED" else "GET READY"
     TimerPhase.ROUND -> if (state.isPaused) "PAUSED" else "ROUND ${state.round} OF ${state.totalRounds}"
     TimerPhase.BREAK -> if (state.isPaused) "PAUSED" else "REST"
@@ -529,7 +573,11 @@ internal fun statusLine(settings: AppSettings, state: TimerSnapshot): String = w
 
 private fun idleSummary(settings: AppSettings): String {
     val roundsLabel = if (settings.rounds == 1) "1 round" else "${settings.rounds} rounds"
-    val restLabel = if (settings.breakSeconds == 0) "no rest" else "${formatDuration(settings.breakSeconds)} rest"
+    val restLabel = when {
+        settings.skipRest -> "rest skipped"
+        settings.breakSeconds == 0 -> "no rest"
+        else -> "${formatDuration(settings.breakSeconds)} rest"
+    }
     val countdownLabel = if (settings.countdownSeconds == 0) {
         "no countdown"
     } else {
@@ -560,7 +608,12 @@ internal fun timerDescription(settings: AppSettings, state: TimerSnapshot, timeT
     return when (state.phase) {
         TimerPhase.IDLE -> {
             val roundsLabel = if (settings.rounds == 1) "1 round" else "${settings.rounds} rounds"
-            "Round length $timeText. $roundsLabel, ${formatDuration(settings.breakSeconds)} rest, " +
+            val restLabel = when {
+                settings.skipRest -> "rest skipped"
+                settings.breakSeconds == 0 -> "no rest"
+                else -> "${formatDuration(settings.breakSeconds)} rest"
+            }
+            "Round length $timeText. $roundsLabel, $restLabel, " +
                 "${formatDuration(settings.countdownSeconds)} countdown."
         }
 

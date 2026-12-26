@@ -59,6 +59,7 @@ class TimerScreenTest {
         override fun pauseWorkout() { calls += "pause" }
         override fun resumeWorkout() { calls += "resume" }
         override fun endWorkout() { calls += "end" }
+        override fun skipRest() { calls += "skipRest" }
 
         override fun selectRoundPreset(seconds: Int) {
             calls += "roundPreset:$seconds"
@@ -70,9 +71,9 @@ class TimerScreenTest {
             update { it.copy(roundSeconds = it.roundSeconds + deltaSeconds) }
         }
 
-        override fun selectWarning(seconds: Int) {
-            calls += "warning:$seconds"
-            update { it.copy(warningSeconds = seconds) }
+        override fun adjustWarning(deltaSeconds: Int) {
+            calls += "warningDelta:$deltaSeconds"
+            update { it.copy(warningSeconds = it.warningSeconds + deltaSeconds) }
         }
 
         override fun adjustCountdown(deltaSeconds: Int) {
@@ -118,6 +119,11 @@ class TimerScreenTest {
         override fun setVibrationEnabled(enabled: Boolean) {
             calls += "vibration:$enabled"
             update { it.copy(vibrationEnabled = enabled) }
+        }
+
+        override fun setSkipRest(enabled: Boolean) {
+            calls += "skipRest:$enabled"
+            update { it.copy(skipRest = enabled) }
         }
 
         override fun saveCurrentConfig(name: String) {
@@ -192,15 +198,15 @@ class TimerScreenTest {
     fun idleScreen_showsSpecDefaults() {
         setScreen()
 
-        composeRule.onNodeWithText("READY TO TRAIN").assertIsDisplayed()
         composeRule.onNodeWithText("START WORKOUT").assertIsDisplayed()
+        composeRule.onNodeWithText("Version 1.0.0").assertExists()
         composeRule.onNodeWithText("5 rounds · 1:00 rest · 0:10 countdown").assertIsDisplayed()
         composeRule.onNodeWithContentDescription(
             "Round length 3:00. 5 rounds, 1:00 rest, 0:10 countdown.",
         ).assertExists()
 
-        // 3:00 appears once in the settings header and once on its preset chip.
-        composeRule.onAllNodesWithText("3:00").assertCountEquals(2)
+        // 3:00 appears on the hero ring, settings value and preset chip.
+        composeRule.onAllNodesWithText("3:00").assertCountEquals(3)
         // 5:00 is offered as the second round preset.
         composeRule.onAllNodesWithText("5:00").assertCountEquals(1)
 
@@ -231,22 +237,22 @@ class TimerScreenTest {
         setScreen(callbacks)
 
         composeRule.onNodeWithText("5:00").performScrollTo().performClick()
-        composeRule.onAllNodesWithText("5:00").assertCountEquals(2)
+        composeRule.onAllNodesWithText("5:00").assertCountEquals(3)
 
         composeRule.onNodeWithContentDescription("Increase round timer by 15 seconds")
             .performScrollTo()
             .performClick()
-        composeRule.onAllNodesWithText("5:15").assertCountEquals(1)
+        composeRule.onAllNodesWithText("5:15").assertCountEquals(2)
 
         composeRule.onNodeWithContentDescription("Decrease round timer by 15 seconds")
             .performScrollTo()
             .performClick()
-        composeRule.onAllNodesWithText("5:00").assertCountEquals(2)
+        composeRule.onAllNodesWithText("5:00").assertCountEquals(3)
 
         composeRule.onNodeWithContentDescription("Reset workout settings to defaults")
             .performScrollTo()
             .performClick()
-        composeRule.onAllNodesWithText("3:00").assertCountEquals(2)
+        composeRule.onAllNodesWithText("3:00").assertCountEquals(3)
 
         assertEquals(
             listOf("roundPreset:300", "roundDelta:15", "roundDelta:-15", "resetDefaults"),
@@ -268,8 +274,10 @@ class TimerScreenTest {
         composeRule.onNodeWithContentDescription("Decrease rounds by one").performClick()
         composeRule.onNodeWithText("4 rounds · 1:00 rest · 0:10 countdown").assertExists()
 
-        composeRule.onNodeWithText("15s").performScrollTo().performClick()
-        composeRule.onAllNodesWithText("15s").assertCountEquals(2)
+        composeRule.onNodeWithContentDescription("Increase warning backoff by 5 seconds")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText("15s").assertExists()
 
         composeRule.onNodeWithContentDescription("Increase rest between rounds by 15 seconds")
             .performScrollTo()
@@ -293,7 +301,7 @@ class TimerScreenTest {
                 "roundsDelta:1",
                 "roundsDelta:-1",
                 "roundsDelta:-1",
-                "warning:15",
+                "warningDelta:5",
                 "breakDelta:15",
                 "countdownDelta:-5",
                 "countdownDelta:-5",
@@ -329,8 +337,13 @@ class TimerScreenTest {
         composeRule.onNodeWithContentDescription("Decrease start countdown by 5 seconds")
             .performScrollTo()
             .assertIsNotEnabled()
-        // A 15-second round can only use 5s or 10s of warning backoff.
-        composeRule.onNodeWithText("15s").performScrollTo().assertIsNotEnabled()
+        // A 15-second round caps warning backoff at 10s, so +5 is disabled.
+        composeRule.onNodeWithContentDescription("Decrease warning backoff by 5 seconds")
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Increase warning backoff by 5 seconds")
+            .performScrollTo()
+            .assertIsNotEnabled()
 
         composeRule.onNodeWithContentDescription("Increase rounds by one").performClick()
         composeRule.onNodeWithText("2 rounds · no rest · no countdown").assertExists()
@@ -593,21 +606,23 @@ class TimerScreenTest {
         composeRule.onNodeWithContentDescription("Reset workout settings to defaults")
             .performScrollTo()
             .performClick()
-        composeRule.onAllNodesWithText("3:00").assertCountEquals(2)
+        composeRule.onAllNodesWithText("3:00").assertCountEquals(3)
 
         composeRule.onNodeWithContentDescription("Load Sparring")
             .performScrollTo()
             .performClick()
-        composeRule.onAllNodesWithText("5:00").assertCountEquals(2)
+        composeRule.onAllNodesWithText("5:00").assertCountEquals(3)
         composeRule.onNodeWithText("6 rounds · 1:00 rest · 0:10 countdown").assertExists()
         composeRule.onNodeWithContentDescription("Accent color: Blue. Tap to change.").assertExists()
         composeRule.onNodeWithContentDescription("Sound cues").performScrollTo().assertIsOff()
         composeRule.onNodeWithContentDescription("Vibration").performScrollTo().assertIsOn()
 
-        // Delete removes the saved entry.
+        // Delete asks for confirmation before removing the saved entry.
         composeRule.onNodeWithContentDescription("Delete Sparring")
             .performScrollTo()
             .performClick()
+        composeRule.onNodeWithText("Delete saved timer?").assertIsDisplayed()
+        composeRule.onNodeWithText("DELETE").performClick()
         composeRule.onNodeWithText("Sparring").assertDoesNotExist()
         composeRule.onNodeWithText("Save your current setup to reuse it later.")
             .performScrollTo()

@@ -27,6 +27,8 @@ data class AppSettings(
     val soundEnabled: Boolean = true,
     /** Whether the device vibrates on sound cues; off by default. */
     val vibrationEnabled: Boolean = false,
+    /** Skip rest between rounds entirely; off by default. */
+    val skipRest: Boolean = false,
 ) {
     fun toConfig(): WorkoutConfig = WorkoutConfig(
         roundSeconds = roundSeconds,
@@ -36,6 +38,7 @@ data class AppSettings(
         breakSeconds = breakSeconds,
         soundEnabled = soundEnabled,
         vibrationEnabled = vibrationEnabled,
+        skipRest = skipRest,
     ).sanitized()
 
     /** Clamps values and re-applies dependent limits (e.g. warning < round). */
@@ -50,15 +53,16 @@ data class AppSettings(
             accentColor = AccentColors.normalize(accentColor),
             soundEnabled = config.soundEnabled,
             vibrationEnabled = config.vibrationEnabled,
+            skipRest = config.skipRest,
         )
     }
 
     companion object {
         val Defaults = AppSettings()
         const val ROUND_STEP_SECONDS = 15
+        const val WARNING_STEP_SECONDS = 5
         const val COUNTDOWN_STEP_SECONDS = 5
         const val BREAK_STEP_SECONDS = 15
         val ROUND_PRESETS_SECONDS = listOf(180, 300)
-        val WARNING_PRESETS_SECONDS = listOf(5, 10, 15, 20, 30)
     }
 }
