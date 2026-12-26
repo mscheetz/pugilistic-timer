@@ -102,7 +102,7 @@ public struct AppSettings: Equatable, Sendable {
             accentColor: AccentColors.normalize(accentColor),
             soundEnabled: config.soundEnabled,
             vibrationEnabled: config.vibrationEnabled,
-            skipRest: config.skipRest
+            skipRest: false
         )
     }
 }

@@ -22,8 +22,8 @@ colour can be changed to any preset or custom colour.
   including no countdown at all).
 - **Rounds** — default `5`; adjustable with no maximum.
 - **Rest between rounds** — default `1:00`; adjustable in `15s` steps
-  (`0:00`–`10:00`, including back-to-back rounds), plus a **Skip rest** option
-  to jump straight to the next round (with a SKIP REST action during a rest).
+  (`0:00`–`99:59:59`, including back-to-back rounds when set to `0:00`), plus a
+  live **SKIP REST** action during a rest.
 - **Sound and vibration** — sound cues are on by default and can be turned off;
   optional vibration feedback is off by default and can be turned on. Both
   choices are persisted and included in saved configurations.
@@ -33,7 +33,7 @@ colour can be changed to any preset or custom colour.
   loaded with a tap or deleted individually. Saving over an existing name and
   deleting a configuration both ask for confirmation. The most recently used
   configuration is restored automatically on launch.
-- **Sound cues** — synthesized bell and warm wooden clapper that play alongside
+- **Sound cues** — synthesized bell and sharp hard-wood clapper that play alongside
   whatever music or podcast is already running. Any time value in settings can
   be tapped to open a scrolling minutes/seconds picker.
 - **Pause / Resume** — available in the countdown, round, and rest phases, from

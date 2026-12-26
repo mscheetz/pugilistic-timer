@@ -43,7 +43,8 @@ data class SavedTimerConfig(
             accentColor = clean.accentColor,
             soundEnabled = clean.soundEnabled,
             vibrationEnabled = clean.vibrationEnabled,
-            skipRest = clean.skipRest,
+            // The Skip rest setting was removed; 0:00 rest is the supported way.
+            skipRest = false,
         )
     }
 

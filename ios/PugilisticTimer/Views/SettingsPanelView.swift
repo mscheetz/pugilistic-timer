@@ -73,8 +73,6 @@ struct SettingsPanelView: View {
             settingsDivider
             restSetting
             settingsDivider
-            skipRestSetting
-            settingsDivider
             warningSetting
             settingsDivider
             countdownSetting
@@ -256,19 +254,6 @@ struct SettingsPanelView: View {
                 )
             }
         }
-    }
-
-    private var skipRestSetting: some View {
-        toggleSetting(
-            icon: "forward.fill",
-            title: "Skip rest",
-            subtitle: "Go straight to the next round",
-            isOn: Binding(
-                get: { store.settings.skipRest },
-                set: { store.setSkipRest($0) }
-            ),
-            description: "Skip rest between rounds"
-        )
     }
 
     private var warningSetting: some View {

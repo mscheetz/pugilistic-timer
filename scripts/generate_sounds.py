@@ -105,22 +105,21 @@ def make_bell() -> list[float]:
 
 
 def make_clapper() -> list[float]:
-    """A warm, hollow wooden block strike with a dry knock.
+    """A sharp hard-wood clapper crack for the warning cue.
 
-    Low and mid wood-bar modes dominate, while high metallic partials are kept
-    quiet and the contact noise is low-passed so the cue reads as wood rather
-    than plastic or metal.
+    Models two flat pieces of hard wood banged together: quick high-partial
+    overtones plus a bright contact-noise snap that cuts through crowd noise.
     """
-    duration = 0.22
+    duration = 0.18
     frame_count = int(duration * SAMPLE_RATE)
-    # (frequency Hz, amplitude, decay s, phase rad) — hollow box + wood bar modes
+    # (frequency Hz, amplitude, decay s, phase rad) — bright flat-plate modes
     modes = [
-        (190.0, 0.34, 0.060, 0.0),  # hollow body resonance
-        (340.0, 0.42, 0.050, 0.4),
-        (520.0, 0.62, 0.042, 0.0),  # woody fundamental
-        (860.0, 0.34, 0.030, 0.8),
-        (1320.0, 0.18, 0.020, 1.5),
-        (1980.0, 0.07, 0.012, 2.0),
+        (720.0, 0.34, 0.028, 0.0),   # small wooden body
+        (1280.0, 0.50, 0.020, 0.4),
+        (2140.0, 0.52, 0.014, 0.9),  # sharp hard-wood fundamental crack
+        (3260.0, 0.40, 0.009, 1.4),
+        (4580.0, 0.24, 0.006, 2.0),
+        (5900.0, 0.12, 0.004, 0.3),
     ]
     rng = random.Random(2024)
     samples: list[float] = []
@@ -132,21 +131,19 @@ def make_clapper() -> list[float]:
         for frequency, amplitude, decay, phase in modes:
             value += amplitude * math.sin(2.0 * math.pi * frequency * t + phase) * math.exp(-t / decay)
 
-        # Soft, low-passed contact transient instead of a brittle high hiss.
+        # Bright, very short wood-on-wood contact snap.
         white = rng.uniform(-1.0, 1.0)
-        low_passed = 0.35 * white + 0.65 * previous_noise
-        previous_noise = low_passed
-        value += 0.45 * low_passed * math.exp(-t / 0.006)
+        high_passed = white - 0.92 * previous_noise
+        previous_noise = white
+        value += 0.85 * high_passed * math.exp(-t / 0.0035)
 
         samples.append(value)
 
-    attack = max(1, int(0.0008 * SAMPLE_RATE))
+    attack = max(1, int(0.0004 * SAMPLE_RATE))
     for i in range(attack):
         samples[i] *= i / attack
-    _fade(samples, 0.0, 0.018)
-    return _normalise(samples, peak=0.88)
-
-
+    _fade(samples, 0.0, 0.012)
+    return _normalise(samples, peak=0.90)
 def main() -> None:
     bell = make_bell()
     clapper = make_clapper()

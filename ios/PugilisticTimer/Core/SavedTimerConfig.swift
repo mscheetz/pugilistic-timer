@@ -86,7 +86,7 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
             accentColor: clean.accentColor,
             soundEnabled: clean.soundEnabled,
             vibrationEnabled: clean.vibrationEnabled,
-            skipRest: clean.skipRest
+            skipRest: false
         )
     }
 
