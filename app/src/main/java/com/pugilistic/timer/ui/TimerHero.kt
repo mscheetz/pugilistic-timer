@@ -622,13 +622,13 @@ private fun roundStatus(state: TimerSnapshot): String {
         return if (untilNextClapper >= state.remainingMillis) {
             if (isFinalRound) "Final seconds · finish strong" else "Final seconds · hold your form"
         } else {
-            "Clapper in ${formatRemaining(untilNextClapper)}"
+            "Warning in ${formatRemaining(untilNextClapper)}"
         }
     }
 
     val untilClapper = state.remainingMillis - warningMillis
     return when {
-        untilClapper > 0L -> "Clapper in ${formatRemaining(untilClapper)}"
+        untilClapper > 0L -> "Warning in ${formatRemaining(untilClapper)}"
         isFinalRound -> "Final seconds · finish strong"
         else -> "Final seconds · hold your form"
     }

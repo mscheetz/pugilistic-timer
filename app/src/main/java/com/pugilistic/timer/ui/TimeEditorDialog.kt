@@ -14,12 +14,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,6 +90,7 @@ internal fun TimeEditorDialog(
         mutableIntStateOf(if (usesHours) (initial % 3600) / 60 else initial / 60)
     }
     var seconds by remember(field) { mutableIntStateOf(initial % 60) }
+    var totalSecondsInput by remember(field) { mutableStateOf(initial.toString()) }
 
     val maxMinutes = if (usesHours) 59 else maxSeconds / 60
     val maxSecondForMinutes = if (usesHours || minutes < maxMinutes) 59 else maxSeconds % 60
@@ -93,6 +98,14 @@ internal fun TimeEditorDialog(
         hours * 3600 + minutes * 60 + seconds
     } else {
         minutes * 60 + seconds.coerceAtMost(maxSecondForMinutes)
+    }
+
+    if (field == TimeField.ROUND) {
+        LaunchedEffect(totalSeconds) {
+            if (totalSecondsInput.toIntOrNull() != totalSeconds) {
+                totalSecondsInput = totalSeconds.toString()
+            }
+        }
     }
 
     AlertDialog(
@@ -117,6 +130,39 @@ internal fun TimeEditorDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )
+                if (field == TimeField.ROUND) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Total seconds",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            color = colors.onSurfaceVariant,
+                        )
+                        WholeNumberInputField(
+                            value = totalSecondsInput,
+                            onValueChange = { input ->
+                                val digits = input.filter(Char::isDigit).take(6)
+                                totalSecondsInput = digits
+                                val parsed = digits.toIntOrNull()
+                                if (parsed != null) {
+                                    val clamped = parsed.coerceIn(minSeconds, maxSeconds)
+                                    hours = clamped / 3600
+                                    minutes = (clamped % 3600) / 60
+                                    seconds = clamped % 60
+                                }
+                            },
+                            placeholder = "e.g. 180",
+                            description = "Total seconds input",
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            text = "Enter any whole number of seconds",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

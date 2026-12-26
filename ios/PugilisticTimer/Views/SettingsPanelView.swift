@@ -61,6 +61,9 @@ struct SettingsPanelView: View {
     @EnvironmentObject private var store: TimerStore
     @Environment(\.appTheme) private var theme
 
+    @State private var showRoundsEditor = false
+    @State private var roundsInput = ""
+
     let onEditTime: (TimeEditorField) -> Void
 
     var body: some View {
@@ -93,6 +96,30 @@ struct SettingsPanelView: View {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .stroke(Color(argb: theme.colors.outlineVariant).opacity(0.55), lineWidth: 1)
         )
+        .alert("Rounds", isPresented: $showRoundsEditor) {
+            TextField("Rounds", text: $roundsInput)
+                .keyboardType(.numberPad)
+                .onChange(of: roundsInput) { newValue in
+                    let digits = String(newValue.filter { $0.isNumber }.prefix(10))
+                    if digits != newValue {
+                        roundsInput = digits
+                    }
+                }
+            Button("Cancel", role: .cancel) {}
+            Button("SET") {
+                if let target = parsedRoundsInput {
+                    store.adjustRounds(target - store.settings.rounds)
+                }
+            }
+            .disabled(parsedRoundsInput == nil)
+        } message: {
+            Text("Enter any whole number of rounds.")
+        }
+    }
+
+    private var parsedRoundsInput: Int? {
+        guard let value = Int(roundsInput), value >= 1 else { return nil }
+        return value
     }
 
     // MARK: - Header
@@ -140,6 +167,14 @@ struct SettingsPanelView: View {
     private func timeEditAction(_ field: TimeEditorField) -> (() -> Void)? {
         guard store.settings.advancedSettingsEnabled else { return nil }
         return { onEditTime(field) }
+    }
+
+    private func roundsEditAction() -> (() -> Void)? {
+        guard store.settings.advancedSettingsEnabled else { return nil }
+        return {
+            roundsInput = String(store.settings.rounds)
+            showRoundsEditor = true
+        }
     }
 
     private var roundSetting: some View {
@@ -200,15 +235,18 @@ struct SettingsPanelView: View {
     }
 
     private var roundsSetting: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let advanced = store.settings.advancedSettingsEnabled
+        return VStack(alignment: .leading, spacing: 12) {
             settingHeader(
                 icon: "repeat",
                 title: "Rounds",
                 subtitle: "Rounds in the workout",
-                value: "\(store.settings.rounds)"
+                value: "\(store.settings.rounds)",
+                valueAction: roundsEditAction(),
+                valueDescription: "Edit rounds"
             )
             HStack(spacing: 8) {
-                Text("Any number of rounds")
+                Text(advanced ? "Any whole number of rounds" : "Any number of rounds")
                     .font(.system(size: 12))
                     .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
                 Spacer(minLength: 8)
@@ -591,6 +629,7 @@ struct TimeEditorSheet: View {
     @State private var hours: Int
     @State private var minutes: Int
     @State private var seconds: Int
+    @State private var secondsInput: String
 
     init(
         field: TimeEditorField,
@@ -607,6 +646,7 @@ struct TimeEditorSheet: View {
         _hours = State(initialValue: initial / 3600)
         _minutes = State(initialValue: usesHours ? (initial % 3600) / 60 : initial / 60)
         _seconds = State(initialValue: initial % 60)
+        _secondsInput = State(initialValue: String(initial))
     }
 
     private var usesHours: Bool { field.usesHoursWheels }
@@ -659,6 +699,31 @@ struct TimeEditorSheet: View {
                 .font(.system(size: 13))
                 .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
 
+            if field == .round {
+                VStack(alignment: .leading, spacing: 4) {
+                    TextField("Total seconds", text: $secondsInput)
+                        .keyboardType(.numberPad)
+                        .textFieldStyle(.roundedBorder)
+                        .onChange(of: secondsInput) { newValue in
+                            let digits = String(newValue.filter { $0.isNumber }.prefix(6))
+                            if digits != newValue {
+                                secondsInput = digits
+                                return
+                            }
+                            if let total = Int(digits) {
+                                let clamped = min(max(total, minSeconds), maxSeconds)
+                                hours = clamped / 3600
+                                minutes = (clamped % 3600) / 60
+                                seconds = clamped % 60
+                            }
+                        }
+                    Text("Enter any whole number of seconds.")
+                        .font(.system(size: 12))
+                        .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
+                }
+                .padding(.horizontal, 20)
+            }
+
             HStack(spacing: 8) {
                 if usesHours {
                     wheelColumn(
@@ -696,6 +761,11 @@ struct TimeEditorSheet: View {
                 if seconds > newMax {
                     seconds = newMax
                 }
+            }
+        }
+        .onChange(of: totalSeconds) { newTotal in
+            if field == .round, Int(secondsInput) != newTotal {
+                secondsInput = String(newTotal)
             }
         }
         .presentationDetents([.medium])

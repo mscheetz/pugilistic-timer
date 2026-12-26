@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import com.pugilistic.timer.data.AccentColors
 import com.pugilistic.timer.data.AppSettings
 import com.pugilistic.timer.data.SavedTimerConfig
@@ -407,7 +408,7 @@ class TimerScreenTest {
         setScreen(callbacks, stateProvider = { snapshot })
 
         composeRule.onNodeWithText("ROUND 1 OF 5").assertIsDisplayed()
-        composeRule.onNodeWithText("Clapper in 2:50").assertIsDisplayed()
+        composeRule.onNodeWithText("Warning in 2:50").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Round 1 of 5. 3:00 remaining.").assertExists()
         composeRule.onNodeWithText("WORKOUT SETTINGS").assertDoesNotExist()
 
@@ -517,7 +518,7 @@ class TimerScreenTest {
 
         composeRule.onNodeWithText("ROUND 12 OF 30").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Round 12 of 30. 0:15 remaining.").assertExists()
-        composeRule.onNodeWithText("Clapper in 0:10").assertIsDisplayed()
+        composeRule.onNodeWithText("Warning in 0:10").assertIsDisplayed()
     }
 
     @Test
@@ -732,5 +733,33 @@ class TimerScreenTest {
             listOf("advanced:true", "warningMode:INTERVAL"),
             callbacks.calls,
         )
+    }
+
+    @Test
+    fun advancedSettings_roundsAcceptWholeNumberEntry() {
+        val callbacks = FakeCallbacks(AppSettings(advancedSettingsEnabled = true))
+        setScreen(callbacks)
+
+        composeRule.onNodeWithContentDescription("Edit rounds")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithContentDescription("Rounds input")
+            .performTextReplacement("25")
+        composeRule.onNodeWithText("SET").performClick()
+        assertEquals(25, callbacks.settings.rounds)
+    }
+
+    @Test
+    fun advancedSettings_roundSecondsAcceptWholeNumberEntry() {
+        val callbacks = FakeCallbacks(AppSettings(advancedSettingsEnabled = true))
+        setScreen(callbacks)
+
+        composeRule.onNodeWithContentDescription("Edit round timer")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithContentDescription("Total seconds input")
+            .performTextReplacement("45")
+        composeRule.onNodeWithText("SET").performClick()
+        assertEquals(45, callbacks.settings.roundSeconds)
     }
 }

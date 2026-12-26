@@ -17,7 +17,8 @@ colour can be changed to any preset or custom colour.
   `±15s` fine adjustment (`0:15`–`99:59:59`).
 - **Advanced settings** — off by default, keeping time changes on the `±`
   stepper buttons. Turning it on unlocks granular minutes/seconds time pickers
-  for every duration and exposes the warning-backoff mode selector.
+  for every duration, direct whole-number entry for the round timer (total
+  seconds) and rounds count, and the warning-backoff mode selector.
 - **Warning backoff** — default `10s`; adjusted in `5s` steps with `0s`
   meaning no warning clapper. In the default end-of-round mode it always leaves
   at least five seconds before the closing bell. Advanced mode can switch to

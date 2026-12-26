@@ -192,7 +192,7 @@ class MainActivityTest {
             composeRule.waitForIdle()
 
             composeRule.onNodeWithText("ROUND 1 OF 1").assertIsDisplayed()
-            composeRule.onNodeWithText("Clapper in 0:10").assertIsDisplayed()
+            composeRule.onNodeWithText("Warning in 0:10").assertIsDisplayed()
             assertTrue(ShadowPowerManager.getLatestWakeLock().isHeld)
 
             // Enter full screen; finishing the workout must drop back to the normal screen.

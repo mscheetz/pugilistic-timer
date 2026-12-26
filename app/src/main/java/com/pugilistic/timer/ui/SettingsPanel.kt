@@ -28,6 +28,9 @@ import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +39,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -332,11 +339,18 @@ private fun RoundSetting(
 
 @Composable
 private fun RoundsSetting(settings: AppSettings, callbacks: TimerCallbacks) {
+    var editingRounds by remember { mutableStateOf(false) }
     SettingHeader(
         icon = Icons.Rounded.Repeat,
         title = "Rounds",
         subtitle = "Rounds in the workout",
         value = settings.rounds.toString(),
+        onValueClick = if (settings.advancedSettingsEnabled) {
+            { editingRounds = true }
+        } else {
+            null
+        },
+        valueDescription = "Edit rounds",
     )
     Row(
         modifier = Modifier
@@ -345,7 +359,11 @@ private fun RoundsSetting(settings: AppSettings, callbacks: TimerCallbacks) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Any number of rounds",
+            text = if (settings.advancedSettingsEnabled) {
+                "Any whole number of rounds"
+            } else {
+                "Any number of rounds"
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
@@ -364,6 +382,96 @@ private fun RoundsSetting(settings: AppSettings, callbacks: TimerCallbacks) {
             onClick = { callbacks.adjustRounds(1) },
         )
     }
+    if (editingRounds) {
+        RoundsEditorDialog(
+            currentRounds = settings.rounds,
+            onDismiss = { editingRounds = false },
+            onConfirm = { rounds ->
+                callbacks.adjustRounds(rounds - settings.rounds)
+                editingRounds = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun RoundsEditorDialog(
+    currentRounds: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
+    var input by remember(currentRounds) { mutableStateOf(currentRounds.toString()) }
+    val parsedRounds = input.toLongOrNull()
+        ?.takeIf { it >= 1L }
+        ?.coerceAtMost(Int.MAX_VALUE.toLong())
+        ?.toInt()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Rounds",
+                style = MaterialTheme.typography.headlineSmall,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "Enter any whole number of rounds.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "Rounds",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                WholeNumberInputField(
+                    value = input,
+                    onValueChange = { value ->
+                        input = value.filter(Char::isDigit).take(10)
+                    },
+                    placeholder = currentRounds.toString(),
+                    description = "Rounds input",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { parsedRounds?.let(onConfirm) },
+                enabled = parsedRounds != null,
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            ) {
+                Text(
+                    text = "SET",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                    ),
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "CANCEL",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                    ),
+                )
+            }
+        },
+    )
 }
 
 @Composable

@@ -84,11 +84,11 @@ private func roundStatus(_ state: TimerSnapshot) -> String {
         if untilNextClapper >= state.remainingMillis {
             return isFinalRound ? "Final seconds · finish strong" : "Final seconds · hold your form"
         }
-        return "Clapper in \(formatRemaining(millis: untilNextClapper))"
+        return "Warning in \(formatRemaining(millis: untilNextClapper))"
     }
     let untilClapper = state.remainingMillis - warningMillis
     if untilClapper > 0 {
-        return "Clapper in \(formatRemaining(millis: untilClapper))"
+        return "Warning in \(formatRemaining(millis: untilClapper))"
     }
     return isFinalRound ? "Final seconds · finish strong" : "Final seconds · hold your form"
 }
