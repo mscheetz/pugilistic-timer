@@ -24,7 +24,7 @@ enum class WarningMode(val storageKey: String) {
 }
 
 /**
- * Everything that defines a workout. Values are sanitised by [sanitized] before
+ * Everything that defines a workout. Values are sanitized by [sanitized] before
  * they are used, so bad data can never create a zero-length round or a warning
  * that fires at the opening bell.
  */

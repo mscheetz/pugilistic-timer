@@ -1,6 +1,6 @@
 import Foundation
 
-/// Opaque ARGB colour value (0xAARRGGBB), matching the Android implementation.
+/// Opaque ARGB color value (0xAARRGGBB), matching the Android implementation.
 public typealias ARGB = UInt32
 
 public struct AccentPreset: Equatable, Identifiable, Sendable {
@@ -124,7 +124,7 @@ public enum AccentColors {
         return (ARGB(0xFF) << 24) | (r << 16) | (g << 8) | b
     }
 
-    /// WCAG relative luminance for an opaque ARGB colour.
+    /// WCAG relative luminance for an opaque ARGB color.
     public static func relativeLuminance(_ argb: ARGB) -> Double {
         func linear(_ channel: ARGB) -> Double {
             let c = Double(channel) / 255.0
@@ -155,7 +155,7 @@ public enum AccentColors {
     /// Returns [argb] unchanged when it is readable on [backgroundArgb];
     /// otherwise adjusts HSV value (and, on dark backgrounds, saturation as a
     /// last resort) just enough to reach [minContrast]. Hue is preserved so the
-    /// picked colour stays recognisable in both themes.
+    /// picked color stays recognizable in both themes.
     public static func readableOn(
         _ argb: ARGB,
         backgroundArgb: ARGB,
@@ -218,7 +218,7 @@ public enum AccentColors {
         return best
     }
 
-    /// Mixes two opaque ARGB colours; [fraction] is the share of [to].
+    /// Mixes two opaque ARGB colors; [fraction] is the share of [to].
     public static func blend(_ from: ARGB, _ to: ARGB, fraction: Double) -> ARGB {
         func channel(_ shift: UInt32) -> ARGB {
             let a = Double((from >> shift) & 0xFF)

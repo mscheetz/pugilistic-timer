@@ -189,7 +189,7 @@ final class AudioController {
     ) {
         guard strikes > 0 else { return }
         // Like the audio strikes, overlapping sequences layer instead of
-        // cancelling each other; start/end/reset cancel via `silence()`.
+        // canceling each other; start/end/reset cancel via `silence()`.
         for index in 0..<strikes {
             if index == 0 {
                 vibrate(style: style)

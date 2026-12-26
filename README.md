@@ -2,14 +2,14 @@
 
 A focused round timer for boxing and combat-sport training, built as a native
 Android app (Kotlin, Jetpack Compose, Material 3) and a native iPhone app
-(SwiftUI, iOS 16+). Both platforms share the same behaviour, sound cues,
-settings, full-screen mode, and accent-colour picker.
+(SwiftUI, iOS 16+). Both platforms share the same behavior, sound cues,
+settings, full-screen mode, and accent-color picker.
 
 The app is a single-screen experience: a large circular countdown with
-phase-coloured accents, and a workout-settings card that appears whenever the
+phase-colored accents, and a workout-settings card that appears whenever the
 timer is idle. While a workout is active it can expand into a distraction-free
 full-screen timer with Pause, End, and Restore size controls, and the red accent
-colour can be changed to any preset or custom colour.
+color can be changed to any preset or custom color.
 
 ## Features
 
@@ -34,7 +34,7 @@ colour can be changed to any preset or custom colour.
   optional vibration feedback is off by default and can be turned on. Both
   choices are persisted and included in saved configurations.
 - **Saved timer configurations** — save the current round length, rounds, rest,
-  backoff value and mode, start countdown, accent colour, sound, and vibration
+  backoff value and mode, start countdown, accent color, sound, and vibration
   settings under a name. Saved configurations are listed below the settings card and can be
   loaded with a tap or deleted individually. Saving over an existing name and
   deleting a configuration both ask for confirmation. The most recently used
@@ -46,12 +46,12 @@ colour can be changed to any preset or custom colour.
   the app or from the notification.
 - **Full-screen timer** — while a workout is active, the expand button in the
   hero card switches to an immersive full-screen timer (portrait or landscape)
-  filled with the chosen accent colour, with system bars hidden, the screen
+  filled with the chosen accent color, with system bars hidden, the screen
   kept awake, and large Pause/Resume, End, and Restore size controls always
   available.
-- **Accent colour picker** — the red accent is the default; the palette button
+- **Accent color picker** — the red accent is the default; the palette button
   in the header opens eight presets plus a custom HSV picker (saturation /
-  brightness panel and hue slider). The chosen colour is saved and automatically
+  brightness panel and hue slider). The chosen color is saved and automatically
   tuned for readable contrast in light and dark themes.
 - **Background operation** — a `mediaPlayback` foreground service, a partial
   wake lock while the clock is running, and an ongoing notification with
@@ -60,7 +60,7 @@ colour can be changed to any preset or custom colour.
 - **Light / Dark / System theme** — defaults to System and is switchable from
   the theme button in the header.
 - **Persistent settings** — round preferences, warning mode, advanced-settings
-  toggle, theme, accent colour, sound, vibration, and saved timer configurations
+  toggle, theme, accent color, sound, vibration, and saved timer configurations
   are stored with Preferences DataStore. The app version is shown at the bottom of the screen.
 - **Boxing-glove branding** — the adaptive launcher icon and in-app header mark
   pair a boxing glove with a stopwatch; the notification small icon uses the
@@ -77,9 +77,9 @@ colour can be changed to any preset or custom colour.
 | Warning backoff reached, or interval warning tick | Wooden clapper, two strikes |
 | A round ends and another round follows | Triple bell |
 | The final round ends | Five bells |
-| End workout / dismiss finished workout | Pending cue tails are cancelled |
+| End workout / dismiss finished workout | Pending cue tails are canceled |
 
-## Behaviour decisions
+## Behavior decisions
 
 These are the places where the specification left room for interpretation:
 
@@ -104,10 +104,10 @@ These are the places where the specification left room for interpretation:
   on top of the bell.
 - **Settings are locked during an active or completed workout.** They return
   after ending the workout or choosing *Adjust settings* on the completion
-  screen. The theme and accent-colour pickers stay in the header, so appearance
+  screen. The theme and accent-color pickers stay in the header, so appearance
   can still be changed while a workout is active.
 - **Saved configurations are snapshots, not live links.** Loading a saved
-  configuration copies its workout values, accent colour, sound, and vibration
+  configuration copies its workout values, accent color, sound, and vibration
   settings into the current settings while keeping the current light/dark theme
   choice. Saving under an existing name (case-insensitive) updates that saved
   entry. The current settings always persist automatically, so the most
@@ -123,15 +123,15 @@ These are the places where the specification left room for interpretation:
   full screen active (showing Resume). Back, Restore size, ending the workout,
   or the workout finishing returns to the normal screen. System bars are hidden
   and the screen is kept awake only while full screen is active.
-- **Accent colour changes the in-app accent, not the launcher icon.** Red
+- **Accent color changes the in-app accent, not the launcher icon.** Red
   (`#D7263D` picker default) keeps the original hand-tuned light/dark red
   palette. Other picks derive a darker light-theme variant and a brighter
   dark-theme variant so they stay readable on each background; countdown gold,
-  rest teal, finished green, and paused grey remain phase-specific colours in
+  rest teal, finished green, and paused gray remain phase-specific colors in
   the regular view. In full-screen mode the chosen accent fills the entire
   background, and the timer, badge, ring, and controls automatically switch to
-  the contrasting `onPrimary` colour (with the Pause/Resume button inverted).
-  The launcher and notification icons keep their red brand colour.
+  the contrasting `onPrimary` color (with the Pause/Resume button inverted).
+  The launcher and notification icons keep their red brand color.
 - **Audio mixes, it does not take focus.** Cues use `USAGE_MEDIA` without
   requesting audio focus, so music keeps playing. Cue volume follows the
   device's media volume. No sound plays during countdown ticks.
@@ -151,7 +151,7 @@ app/src/main/java/com/pugilistic/timer/
 ├── MainActivity.kt             Edge-to-edge Compose host + splash screen
 ├── data/
 │   ├── AccentColors.kt         Accent presets, HSV + WCAG contrast helpers
-│   ├── AppSettings.kt          Preferences model, defaults, normalisation
+│   ├── AppSettings.kt          Preferences model, defaults, normalization
 │   ├── SavedTimerConfig.kt     Named reusable timer configuration model
 │   ├── SavedConfigCodec.kt     JSON codec for saved configurations
 │   └── SettingsRepository.kt   Preferences DataStore persistence
@@ -168,10 +168,10 @@ app/src/main/java/com/pugilistic/timer/
     ├── TimerScreen.kt          Root screen, top bar, theme/accent menus, dialogs
     ├── TimerHero.kt            Ring, phase badge, round pips, action buttons
     ├── FullscreenTimer.kt      Immersive timer view + Pause/End/Restore controls
-    ├── AccentColorDialog.kt    Preset swatches + custom HSV colour picker
+    ├── AccentColorDialog.kt    Preset swatches + custom HSV color picker
     ├── SettingsPanel.kt        Grouped workout settings card
     ├── SavedConfigsCard.kt     Saved timer list + save dialog
-    └── PugilisticTheme.kt      Material 3 colour schemes + typography
+    └── PugilisticTheme.kt      Material 3 color schemes + typography
 app/src/main/res/
 ├── raw/                        Synthesised bell.wav and clapper.wav
 ├── font/                       Barlow Condensed (SIL OFL)
@@ -190,7 +190,7 @@ ios/
 │   ├── Services/               AVAudioSession cues/keep-alive + notifications
 │   ├── Store/                  TimerStore observable + ticker + lifecycle
 │   ├── Theme/                  Light/dark palettes, fonts, accent derivation
-│   ├── Views/                  Root, hero, full-screen, settings, colour picker
+│   ├── Views/                  Root, hero, full-screen, settings, color picker
 │   └── Resources/              Info.plist, fonts, sounds, Assets.xcassets
 └── Tests/PugilisticTimerCoreTests/  49 Swift core-logic tests
 LICENSE                         MIT (project code)
@@ -345,10 +345,10 @@ mirrors the Android app:
   non-final round, five bells at the finish)
 - Pause/Resume, End confirmation, completed screen with Go Again / Adjust
   Settings, and local silent completion notification
-- Full-screen timer with the chosen accent colour as the background, large ring,
+- Full-screen timer with the chosen accent color as the background, large ring,
   and Pause/Resume, End, and Restore size controls; hides the status bar and home
   indicator and keeps the display awake
-- Accent colour picker (red default, eight presets, custom HSV panel + hue
+- Accent color picker (red default, eight presets, custom HSV panel + hue
   slider, Reset to red), light/dark/system theme, and persisted settings
 
 ### iOS background audio
@@ -394,7 +394,7 @@ The checked-in Xcode project is generated from `ios/project.yml` with
 install XcodeGen (`brew install xcodegen`) and run `xcodegen generate` from
 `ios/`; opening and building the checked-in project does not require XcodeGen.
 
-Pure timer, formatting, accent-colour, settings, and defaults logic is tested
+Pure timer, formatting, accent-color, settings, and defaults logic is tested
 without Xcode:
 
 ```bash
@@ -414,16 +414,16 @@ under `docs/publish-artifacts/`.
 
 - `WorkoutTimerTest` (19) — countdown/round/break sequencing, exact cue counts,
   clapper-once semantics, zero countdown/rest, overshoot across boundaries,
-  pause/resume, reset/silence, settings sanitisation, and final-round behaviour.
+  pause/resume, reset/silence, settings sanitization, and final-round behavior.
 - `TimeFormatTest` (4) — rounding, padding, hour rollover, negative guards.
-- `AppSettingsTest` (7) — spec defaults, normalisation, theme storage keys,
-  accent-colour normalisation.
+- `AppSettingsTest` (7) — spec defaults, normalization, theme storage keys,
+  accent-color normalization.
 - `AccentColorsTest` (8) — default red and presets, HSV conversion round-trips,
-  WCAG contrast math, best text-on-colour choice, and readable light/dark
-  accent derivation for every preset plus custom colours.
+  WCAG contrast math, best text-on-color choice, and readable light/dark
+  accent derivation for every preset plus custom colors.
 - `SettingsRepositoryTest` (5) — DataStore defaults, full field round-trip
-  (including accent colour, sound, and vibration), clamping, and saved-config
-  round-trips/normalisation.
+  (including accent color, sound, and vibration), clamping, and saved-config
+  round-trips/normalization.
 - `TimerScreenTest` (19) — Compose UI rendered under Robolectric: idle defaults,
   every settings control, sound/vibration toggles, disabled boundaries, theme
   menu, accent picker presets/reset/cancel/custom hue, saved-config save/load/

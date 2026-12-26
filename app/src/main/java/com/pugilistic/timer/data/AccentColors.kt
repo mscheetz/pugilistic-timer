@@ -12,7 +12,7 @@ data class AccentPreset(val name: String, val argb: Int)
 data class HsvColor(val hue: Float, val saturation: Float, val value: Float)
 
 /**
- * Pure-Kotlin colour utilities for the user-selectable accent colour: presets,
+ * Pure-Kotlin color utilities for the user-selectable accent color: presets,
  * HSV conversion for the picker, and contrast-aware light/dark variants.
  */
 object AccentColors {
@@ -95,7 +95,7 @@ object AccentColors {
         return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
     }
 
-    /** WCAG relative luminance for an opaque ARGB colour. */
+    /** WCAG relative luminance for an opaque ARGB color. */
     fun relativeLuminance(argb: Int): Double {
         fun linear(channel: Int): Double {
             val c = channel / 255.0
@@ -128,8 +128,8 @@ object AccentColors {
     /**
      * Returns [argb] unchanged when it is readable on [backgroundArgb]; otherwise
      * adjusts HSV value (and, on dark backgrounds, saturation as a last resort)
-     * just enough to reach [minContrast]. Hue is preserved so the picked colour
-     * stays recognisable in both light and dark themes.
+     * just enough to reach [minContrast]. Hue is preserved so the picked color
+     * stays recognizable in both light and dark themes.
      */
     fun readableOn(
         argb: Int,

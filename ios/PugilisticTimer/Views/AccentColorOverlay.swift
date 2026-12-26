@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Accent colour picker overlay: preset swatches plus an HSV panel (tap or
+/// Accent color picker overlay: preset swatches plus an HSV panel (tap or
 /// drag) and hue slider for custom shades. Changes preview locally and are
 /// committed with Done.
 struct AccentColorOverlay: View {

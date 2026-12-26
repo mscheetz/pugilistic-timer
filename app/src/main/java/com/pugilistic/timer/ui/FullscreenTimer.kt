@@ -77,7 +77,7 @@ fun FullscreenTimer(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    // The chosen accent (also the theme's primary colour) fills the whole
+    // The chosen accent (also the theme's primary color) fills the whole
     // screen; everything on top flips to onPrimary for contrast.
     val background = colors.primary
     val foreground = colors.onPrimary
@@ -260,7 +260,7 @@ private fun FullscreenControls(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Inverted button: onPrimary fill with the accent colour as its text.
+            // Inverted button: onPrimary fill with the accent color as its text.
             PrimaryActionButton(
                 text = if (state.isPaused) "RESUME" else "PAUSE",
                 icon = if (state.isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,

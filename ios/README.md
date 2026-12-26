@@ -20,7 +20,7 @@ compliance guidance, see [`../docs/PUBLISHING.md`](../docs/PUBLISHING.md).
 
 ## Tests without Xcode
 
-The pure timer engine, formatting, accent-colour math, settings, saved
+The pure timer engine, formatting, accent-color math, settings, saved
 configurations, and defaults live in `PugilisticTimer/Core` and are shared with
 the app target. Run their 58 tests with Swift 5.9+ (macOS or Linux):
 
@@ -61,7 +61,7 @@ PugilisticTimer/
 ├── Store/TimerStore.swift        ObservableObject + 50 ms ticker
 ├── Theme/AppTheme.swift          Palettes, fonts, accent derivation
 ├── Views/                        Root, top bar, hero, full screen, settings,
-│                                 saved configs, accent colour picker, components
+│                                 saved configs, accent color picker, components
 └── Resources/
     ├── Info.plist                Background audio, fonts, launch screen
     ├── Assets.xcassets/          AppIcon, BoxingGlove (header), colors

@@ -1,1 +1,1 @@
-Initial release: boxing round timer with bell and clapper cues, end-of-round and repeating interval warnings, Advanced settings with granular and whole-number entry, saved timer configurations, background lock-screen timing, full-screen mode, accent colour picker, and light/dark themes.
+Initial release: boxing round timer with bell and clapper cues, end-of-round and repeating interval warnings, Advanced settings with granular and whole-number entry, saved timer configurations, background lock-screen timing, full-screen mode, accent color picker, and light/dark themes.
