@@ -1,9 +1,14 @@
 Pugilistic Timer is a focused round timer for boxing and combat-sport training. Set your round length, warning clapper, start countdown, number of rounds, and rest between rounds. A single bell starts each round, two wooden clapper strikes warn you before the bell, three bells end a round, and five bells finish your last round.
 
+Advanced settings unlock granular time pickers, direct whole-number entry for the round timer and rounds count, and an interval warning mode that sounds the double clapper every N seconds during each round. Save named configurations for jump rope, heavy bag, or grappling sessions and load them with a tap.
+
 Pause or resume from the app or the notification, keep your music playing while the timer runs in the background, switch to a distraction-free full screen with large Pause, End, and Restore size controls, and choose an accent colour that suits you — it also fills the full-screen background. Light, dark, and system themes are included.
 
 Features:
 • Configurable round length, warning backoff, start countdown, rounds, and rest
+• Warning clapper before the bell or repeating interval warnings every N seconds
+• Advanced granular time pickers and whole-number round/rounds entry
+• Save, load, and delete named timer configurations
 • Distinct bell and wooden clapper cues for every phase
 • Background timing with pause and end controls in the notification
 • Audio cues mix with your music instead of stopping it

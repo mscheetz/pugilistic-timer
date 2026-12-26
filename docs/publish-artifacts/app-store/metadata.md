@@ -28,15 +28,17 @@ Boxing round timer & bells
 ## Promotional text (optional, up to 170 characters)
 
 ```text
-A focused boxing round timer with bell and clapper cues, background audio, full-screen mode, and custom accent colours. No ads, accounts, tracking, or network access.
+A focused boxing round timer with interval warnings, saved setups, background audio, full-screen mode, and custom accent colours. No ads or tracking.
 ```
 
-(155 characters.)
+(149 characters.)
 
-## Description (under 4,000 characters)
+## Description (1681 / 4,000 characters)
 
 ```text
 Pugilistic Timer is a focused round timer for boxing and combat-sport training. Set your round length, warning clapper, start countdown, number of rounds, and rest between rounds. A single bell starts each round, two wooden clapper strikes warn you before the bell, three bells end a round, and five bells finish your last round.
+
+Advanced settings unlock granular time pickers, direct whole-number entry for the round timer and rounds count, and an interval warning mode that sounds the double clapper every N seconds during each round. Save named configurations for jump rope, heavy bag, or grappling sessions and load them with a tap.
 
 Pause or resume from the app, keep your music playing while the timer runs in the background, switch to a distraction-free full screen with large Pause, End, and Restore size controls, and choose an accent colour that suits you — it also fills the full-screen background. Light, dark, and system themes are included.
 
@@ -44,6 +46,9 @@ On iPhone, cues keep playing while the phone is locked and your music continues 
 
 Features:
 • Configurable round length, warning backoff, start countdown, rounds, and rest
+• Warning clapper before the bell or repeating interval warnings every N seconds
+• Advanced granular time pickers and whole-number round/rounds entry
+• Save, load, and delete named timer configurations
 • Distinct bell and wooden clapper cues for every phase
 • Background timing with lock-screen cues that mix with your music
 • Full-screen timer with large Pause, End, and Restore size controls
@@ -67,7 +72,7 @@ boxing,timer,round,interval,training,workout,bell,clapper,gym,fitness,sparring
 
 ## Screenshots (iPhone 6.9-inch, 1320 × 2868)
 
-Upload 3–6 screenshots from `screenshots/`. They match the six screens
+Upload 3–7 screenshots from `screenshots/`. They match the seven screens
 recommended in `docs/PUBLISHING.md`:
 
 1. `01-idle-light.png` — idle screen with defaults, light theme
@@ -76,6 +81,7 @@ recommended in `docs/PUBLISHING.md`:
 4. `04-fullscreen-custom-accent.png` — full-screen timer, custom blue accent
 5. `05-accent-color-picker.png` — accent colour picker
 6. `06-saved-configs.png` — saved configurations for Jump Roping, Heavy Bag, and Grappling
+7. `07-advanced-settings.png` — advanced settings with granular entry and interval warnings
 
 These images are rendered from the app's shared Compose layout at the 6.9-inch
 App Store size. The SwiftUI target cannot be built on Linux, so for
@@ -109,7 +115,7 @@ No account or network access is required. Tapping Start Workout starts an interv
 ## Release notes (1.0.0)
 
 ```text
-Initial release: boxing round timer with bell and clapper cues, background lock-screen timing, full-screen mode, accent colour picker, and light/dark themes.
+Initial release: boxing round timer with bell and clapper cues, end-of-round and repeating interval warnings, Advanced settings with granular and whole-number entry, saved timer configurations, background lock-screen timing, full-screen mode, accent colour picker, and light/dark themes.
 ```
 
 ## Submission checklist

@@ -1,1 +1,1 @@
-Boxing round timer with background audio and full-screen mode
+Boxing round timer with interval warnings and full-screen mode

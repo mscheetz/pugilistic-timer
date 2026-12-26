@@ -8,14 +8,14 @@
 - `fastlane/metadata/android/en-US/` — fastlane/Triple-T metadata and graphics
   for a self-hosted F-Droid repo or for storefront metadata:
   - `title.txt`
-  - `short_description.txt` (61 characters)
+  - `short_description.txt` (62 characters)
   - `full_description.txt`
   - `changelogs/1.txt`
   - `images/icon.png` — 512 × 512 app icon (opaque RGBA)
   - `images/featureGraphic.png` — 1024 × 500 feature graphic
-  - `images/phoneScreenshots/` — six 1648 × 2928 (9:16) screenshots from the
+  - `images/phoneScreenshots/` — seven 1648 × 2928 (9:16) screenshots from the
     real Compose UI, including saved configurations for Jump Roping, Heavy Bag,
-    and Grappling
+    and Grappling plus the Advanced settings interval-backoff screen
 
 The shared privacy policy is `../privacy-policy.html`.
 
