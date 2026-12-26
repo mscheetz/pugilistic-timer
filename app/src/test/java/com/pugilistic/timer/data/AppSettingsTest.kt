@@ -75,7 +75,7 @@ class AppSettingsTest {
         assertEquals(500, wild.countdownSeconds)
         assertEquals(99, wild.rounds)
         assertEquals(9_999, wild.breakSeconds)
-        // Normalising settings never changes the chosen theme.
+        // Normalizing settings never changes the chosen theme.
         assertEquals(ThemeMode.SYSTEM, wild.themeMode)
     }
 

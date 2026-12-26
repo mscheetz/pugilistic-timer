@@ -25,7 +25,7 @@ public struct AppSettings: Equatable, Sendable {
     public var rounds: Int
     public var breakSeconds: Int
     public var themeMode: ThemeMode
-    /// User-selectable in-app accent colour; red by default.
+    /// User-selectable in-app accent color; red by default.
     public var accentColor: ARGB
     /// Whether bell/clapper sound cues play; on by default.
     public var soundEnabled: Bool

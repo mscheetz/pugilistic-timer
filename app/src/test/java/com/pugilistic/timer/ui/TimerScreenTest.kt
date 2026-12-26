@@ -594,7 +594,7 @@ class TimerScreenTest {
             .performScrollTo()
             .assertIsDisplayed()
 
-        // Customise the setup, then save it under a name.
+        // Customize the setup, then save it under a name.
         composeRule.onNodeWithText("5:00").performScrollTo().performClick()
         composeRule.onNodeWithContentDescription("Increase rounds by one")
             .performScrollTo()

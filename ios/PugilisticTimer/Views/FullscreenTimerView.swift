@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Distraction-free timer view shown while a workout is active. Fills the
-/// screen with the chosen accent colour, adapts to portrait or landscape, and
+/// screen with the chosen accent color, adapts to portrait or landscape, and
 /// keeps Pause/Resume, End, and Restore size controls visible at all times.
 struct FullscreenTimerView: View {
     @EnvironmentObject private var store: TimerStore

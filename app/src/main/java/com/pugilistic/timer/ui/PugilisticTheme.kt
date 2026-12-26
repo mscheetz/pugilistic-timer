@@ -231,7 +231,7 @@ fun shouldUseDarkTheme(mode: ThemeMode): Boolean = when (mode) {
     ThemeMode.DARK -> true
 }
 
-/** Mixes two opaque ARGB colours; [toFraction] is the share of [to]. */
+/** Mixes two opaque ARGB colors; [toFraction] is the share of [to]. */
 private fun blendArgb(from: Int, to: Int, toFraction: Float): Int {
     fun channel(shift: Int): Int {
         val a = (from shr shift) and 0xFF

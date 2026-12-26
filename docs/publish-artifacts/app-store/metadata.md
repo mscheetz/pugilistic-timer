@@ -28,7 +28,7 @@ Boxing round timer & bells
 ## Promotional text (optional, up to 170 characters)
 
 ```text
-A focused boxing round timer with interval warnings, saved setups, background audio, full-screen mode, and custom accent colours. No ads or tracking.
+A focused boxing round timer with interval warnings, saved setups, background audio, full-screen mode, and custom accent colors. No ads or tracking.
 ```
 
 (149 characters.)
@@ -40,7 +40,7 @@ Pugilistic Timer is a focused round timer for boxing and combat-sport training. 
 
 Advanced settings unlock granular time pickers, direct whole-number entry for the round timer and rounds count, and an interval warning mode that sounds the double clapper every N seconds during each round. Save named configurations for jump rope, heavy bag, or grappling sessions and load them with a tap.
 
-Pause or resume from the app, keep your music playing while the timer runs in the background, switch to a distraction-free full screen with large Pause, End, and Restore size controls, and choose an accent colour that suits you — it also fills the full-screen background. Light, dark, and system themes are included.
+Pause or resume from the app, keep your music playing while the timer runs in the background, switch to a distraction-free full screen with large Pause, End, and Restore size controls, and choose an accent color that suits you — it also fills the full-screen background. Light, dark, and system themes are included.
 
 On iPhone, cues keep playing while the phone is locked and your music continues in the background.
 
@@ -52,7 +52,7 @@ Features:
 • Distinct bell and wooden clapper cues for every phase
 • Background timing with lock-screen cues that mix with your music
 • Full-screen timer with large Pause, End, and Restore size controls
-• Accent colour presets plus custom colour picker
+• Accent color presets plus custom color picker
 • Light, dark, and system themes
 • No ads, no accounts, no tracking, and no network access
 ```
@@ -79,7 +79,7 @@ recommended in `docs/PUBLISHING.md`:
 2. `02-active-round-dark.png` — active round 2 of 5, dark theme
 3. `03-fullscreen-red.png` — full-screen timer, default red accent
 4. `04-fullscreen-custom-accent.png` — full-screen timer, custom blue accent
-5. `05-accent-color-picker.png` — accent colour picker
+5. `05-accent-color-picker.png` — accent color picker
 6. `06-saved-configs.png` — saved configurations for Jump Roping, Heavy Bag, and Grappling
 7. `07-advanced-settings.png` — advanced settings with granular entry and interval warnings
 
@@ -115,7 +115,7 @@ No account or network access is required. Tapping Start Workout starts an interv
 ## Release notes (1.0.0)
 
 ```text
-Initial release: boxing round timer with bell and clapper cues, end-of-round and repeating interval warnings, Advanced settings with granular and whole-number entry, saved timer configurations, background lock-screen timing, full-screen mode, accent colour picker, and light/dark themes.
+Initial release: boxing round timer with bell and clapper cues, end-of-round and repeating interval warnings, Advanced settings with granular and whole-number entry, saved timer configurations, background lock-screen timing, full-screen mode, accent color picker, and light/dark themes.
 ```
 
 ## Submission checklist

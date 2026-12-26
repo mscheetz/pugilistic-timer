@@ -56,7 +56,7 @@ uploading:
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-iPhone (the pure timer, settings, and colour logic shares a Swift package with
+iPhone (the pure timer, settings, and color logic shares a Swift package with
 the Xcode app; 43 tests run on macOS or Linux with Swift 5.9+):
 
 ```bash
@@ -72,7 +72,7 @@ iPhone before archiving (see the Apple App Store section for signing).
 
 Check at least on both platforms: starting/pausing/resuming/finishing a workout
 with the screen off, background audio while other music plays, full-screen mode,
-the accent colour picker (including red default and reset), light and dark
+the accent color picker (including red default and reset), light and dark
 themes, and both a fresh install and an upgrade over the previous version. On
 Android also exercise notification actions; on iPhone exercise TestFlight
 installs and the silent completion notification while backgrounded.
@@ -138,7 +138,7 @@ Suggested copy:
   > Pause or resume from the app or the notification, keep your music playing
   > while the timer runs in the background, switch to a distraction-free full
   > screen with large Pause, End, and Restore size controls, and choose an
-  > accent colour that suits you — it also fills the full-screen background.
+  > accent color that suits you — it also fills the full-screen background.
   > Light, dark, and system themes are included.
   > No ads, no accounts, no tracking, and no internet permission.
 
@@ -156,7 +156,7 @@ Suggested copy:
 - 1024 × 500 px feature graphic (no transparency).
 - At least 2 phone screenshots (4–8 recommended), 16:9 or 9:16, 320–3840 px per
   side. Capture the idle screen, an active round, full-screen mode, and the
-  accent colour picker in both light and dark themes.
+  accent color picker in both light and dark themes.
 - Optional: 7-inch and 10-inch tablet screenshots; a 30-second preview video.
 
 ## 2. Publishing on Google Play
@@ -261,7 +261,7 @@ locked and music plays.
   running on your own device for seven days).
 - An **App Store Connect** app record.
 - A physical iPhone for final testing; the simulator is useful for screenshots
-  but does not represent background audio/lock-screen behaviour.
+  but does not represent background audio/lock-screen behavior.
 
 The Xcode project is checked in at `ios/PugilisticTimer.xcodeproj` and is
 generated from `ios/project.yml`. You do not need XcodeGen unless you edit
@@ -336,7 +336,7 @@ Before archiving, run through this on a physical iPhone: Start Workout with
 music playing, lock the phone and confirm bells/clappers still fire at the right
 times, pause/resume in the app, full-screen Pause/End/Restore size, the silent
 completion notification while backgrounded, every accent preset and a custom
-colour in light and dark themes, and both a fresh install and an update through
+color in light and dark themes, and both a fresh install and an update through
 TestFlight.
 
 ### App Store Connect listing
@@ -380,7 +380,7 @@ TestFlight.
 - **Export compliance / encryption:** `Info.plist` sets
   `ITSAppUsesNonExemptEncryption = false`; the app uses only system-provided
   audio APIs and no custom cryptography.
-- **App Review notes (recommended):** explain the audio/background behaviour so
+- **App Review notes (recommended):** explain the audio/background behavior so
   the reviewer can test it quickly:
 
   > No account or network access is required. Tapping Start Workout starts an
@@ -430,7 +430,7 @@ remaining time.
    Review.
 3. Install via TestFlight on a physical iPhone and run the device checklist
    above, especially lock-screen/background cues with music playing and
-   notification behaviour.
+   notification behavior.
 4. When ready, go to the app's **App Store** tab, select the build, add
    “What's New” release notes, and click **Add for Review** / **Submit**.
    Answer any reviewer questions in the Resolution Center; reviews commonly
@@ -504,7 +504,7 @@ Description: |
   your music keeps playing.
 
   Pause or resume from the app or notification, switch to a large full-screen
-  timer with Pause, End, and Restore size controls, pick an accent colour, and
+  timer with Pause, End, and Restore size controls, pick an accent color, and
   choose light, dark, or system theme. No ads, tracking, accounts, or internet
   permission.
 
@@ -595,8 +595,8 @@ an uninstall/reinstall.
   CI, store secrets in the CI provider's encrypted secret store and inject them
   when building signed artifacts.
 - Feature parity lives in the shared spec, not shared UI code: the pure timer,
-  formatting, accent-colour, and settings logic exist in Kotlin (Android) and
-  Swift (iPhone) with matching tests. When changing timer/cue behaviour, update
+  formatting, accent-color, and settings logic exist in Kotlin (Android) and
+  Swift (iPhone) with matching tests. When changing timer/cue behavior, update
   both `WorkoutTimer.kt` and `TimerEngine.swift` and run both test suites
   (`./gradlew testDebugUnitTest` and `cd ios && swift test`).
 - Keep background-audio expectations platform-specific: Android uses a

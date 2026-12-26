@@ -22,7 +22,7 @@ public enum TimerPhase: String, Sendable {
     case finished
 }
 
-/// Everything that defines a workout. Values are sanitised by `sanitized()`
+/// Everything that defines a workout. Values are sanitized by `sanitized()`
 /// before use, so bad data can never create a zero-length round or a warning
 /// that fires at the opening bell.
 public struct WorkoutConfig: Equatable, Sendable {

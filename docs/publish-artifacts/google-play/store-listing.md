@@ -31,7 +31,7 @@ Pugilistic Timer is a focused round timer for boxing and combat-sport training. 
 
 Advanced settings unlock granular time pickers, direct whole-number entry for the round timer and rounds count, and an interval warning mode that sounds the double clapper every N seconds during each round. Save named configurations for jump rope, heavy bag, or grappling sessions and load them with a tap.
 
-Pause or resume from the app or the notification, keep your music playing while the timer runs in the background, switch to a distraction-free full screen with large Pause, End, and Restore size controls, and choose an accent colour that suits you — it also fills the full-screen background. Light, dark, and system themes are included.
+Pause or resume from the app or the notification, keep your music playing while the timer runs in the background, switch to a distraction-free full screen with large Pause, End, and Restore size controls, and choose an accent color that suits you — it also fills the full-screen background. Light, dark, and system themes are included.
 
 Features:
 • Configurable round length, warning backoff, start countdown, rounds, and rest
@@ -42,7 +42,7 @@ Features:
 • Background timing with pause and end controls in the notification
 • Audio cues mix with your music instead of stopping it
 • Full-screen timer with large controls
-• Accent colour presets plus custom colour picker
+• Accent color presets plus custom color picker
 • Light, dark, and system themes
 • No ads, no accounts, no tracking, and no internet permission
 ```
@@ -60,8 +60,8 @@ Recommended screenshot captions (optional in Play Console):
 1. `01-idle-light.png` — Set round length, rounds, rest, countdown, and Advanced settings
 2. `02-active-round-dark.png` — Clear countdown with round progress and pause control
 3. `03-fullscreen-red.png` — Distraction-free full-screen timer
-4. `04-fullscreen-custom-accent.png` — Pick any accent colour, even full screen
-5. `05-accent-color-picker.png` — Preset colours or a custom hue
+4. `04-fullscreen-custom-accent.png` — Pick any accent color, even full screen
+5. `05-accent-color-picker.png` — Preset colors or a custom hue
 6. `06-saved-configs.png` — Save named setups for Jump Roping, Heavy Bag, and Grappling
 7. `07-advanced-settings.png` — Granular entry and repeating interval warnings
 
@@ -91,7 +91,7 @@ The phone screenshots above meet Play's 16:9 / 9:16 320–3840 px requirement.
 ## Release notes (1.0.0)
 
 ```text
-Initial release: boxing round timer with bell and clapper cues, end-of-round and repeating interval warnings, Advanced settings with granular and whole-number entry, saved timer configurations, background timing, full-screen mode, accent colour picker, and light/dark themes.
+Initial release: boxing round timer with bell and clapper cues, end-of-round and repeating interval warnings, Advanced settings with granular and whole-number entry, saved timer configurations, background timing, full-screen mode, accent color picker, and light/dark themes.
 ```
 
 ## Upload checklist

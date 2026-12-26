@@ -60,7 +60,7 @@ import com.pugilistic.timer.data.AccentColors
 import com.pugilistic.timer.data.HsvColor
 
 /**
- * Accent colour picker: accessible preset swatches plus an HSV panel (tap or
+ * Accent color picker: accessible preset swatches plus an HSV panel (tap or
  * drag) and hue slider for custom shades. Changes preview locally and are
  * committed with Done.
  */

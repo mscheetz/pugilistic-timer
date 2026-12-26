@@ -125,7 +125,7 @@ final class AccentColorsTests: XCTestCase {
         }
     }
 
-    func testReadableOnLeavesAlreadyReadableColoursUntouched() {
+    func testReadableOnLeavesAlreadyReadableColorsUntouched() {
         XCTAssertEqual(
             AccentColors.readableOn(0xFF000000, backgroundArgb: AccentColors.lightSurfaceARGB),
             0xFF000000

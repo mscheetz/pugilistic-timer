@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension Color {
-    /// Creates a SwiftUI colour from an opaque 0xAARRGGBB value.
+    /// Creates a SwiftUI color from an opaque 0xAARRGGBB value.
     init(argb: ARGB) {
         let alpha = Double((argb >> 24) & 0xFF) / 255.0
         let red = Double((argb >> 16) & 0xFF) / 255.0
@@ -51,7 +51,7 @@ struct TimerPalette {
     var ringTrack: ARGB
 }
 
-/// Resolved light/dark colours for the current settings and accent colour.
+/// Resolved light/dark colors for the current settings and accent color.
 /// Ports the Android `PugilisticTheme` scheme: default red keeps the original
 /// hand-tuned palette, while custom accents are tuned for contrast per theme.
 struct AppTheme {
@@ -110,7 +110,7 @@ struct AppTheme {
     }
 
     /// Accent for the regular hero card: idle/round use the chosen accent,
-    /// countdown/rest/finished keep phase colours, and paused is grey.
+    /// countdown/rest/finished keep phase colors, and paused is gray.
     func phaseAccent(for snapshot: TimerSnapshot) -> Color {
         if snapshot.phase == .finished {
             return Color(argb: timer.complete)

@@ -39,7 +39,7 @@ def _fade(samples: list[float], fade_in_s: float, fade_out_s: float) -> None:
         samples[-1 - i] *= i / fade_out
 
 
-def _normalise(samples: list[float], peak: float = 0.9) -> list[float]:
+def _normalize(samples: list[float], peak: float = 0.9) -> list[float]:
     highest = max(abs(sample) for sample in samples) or 1.0
     scale = peak / highest
     return [sample * scale for sample in samples]
@@ -101,7 +101,7 @@ def make_bell() -> list[float]:
     for i in range(attack):
         samples[i] *= i / attack
     _fade(samples, 0.0, 0.12)
-    return _normalise(samples, peak=0.88)
+    return _normalize(samples, peak=0.88)
 
 
 def make_clapper() -> list[float]:
@@ -125,7 +125,7 @@ def make_clapper() -> list[float]:
         tone = 0.65 * math.sin(2.0 * math.pi * freq * t) * envelope
         samples.append(tone + 0.45 * noise * envelope)
 
-    return _normalise(samples, peak=0.9)
+    return _normalize(samples, peak=0.9)
 
 
 

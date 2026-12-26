@@ -23,7 +23,7 @@ data class AppSettings(
     val rounds: Int = WorkoutConfig.DEFAULT_ROUNDS,
     val breakSeconds: Int = WorkoutConfig.DEFAULT_BREAK_SECONDS,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    /** User-selectable in-app accent colour; red by default. */
+    /** User-selectable in-app accent color; red by default. */
     val accentColor: Int = AccentColors.DEFAULT_ARGB,
     /** Whether bell/clapper sound cues play; on by default. */
     val soundEnabled: Boolean = true,

@@ -2,7 +2,7 @@ Pugilistic Timer is a focused round timer for boxing and combat-sport training. 
 
 Advanced settings unlock granular time pickers, direct whole-number entry for the round timer and rounds count, and an interval warning mode that sounds the double clapper every N seconds during each round. Save named configurations for jump rope, heavy bag, or grappling sessions and load them with a tap.
 
-Pause or resume from the app or the notification, keep your music playing while the timer runs in the background, switch to a distraction-free full screen with large Pause, End, and Restore size controls, and choose an accent colour that suits you — it also fills the full-screen background. Light, dark, and system themes are included.
+Pause or resume from the app or the notification, keep your music playing while the timer runs in the background, switch to a distraction-free full screen with large Pause, End, and Restore size controls, and choose an accent color that suits you — it also fills the full-screen background. Light, dark, and system themes are included.
 
 Features:
 • Configurable round length, warning backoff, start countdown, rounds, and rest
@@ -13,6 +13,6 @@ Features:
 • Background timing with pause and end controls in the notification
 • Audio cues mix with your music instead of stopping it
 • Full-screen timer with large controls
-• Accent colour presets plus custom colour picker
+• Accent color presets plus custom color picker
 • Light, dark, and system themes
 • No ads, no accounts, no tracking, and no internet permission

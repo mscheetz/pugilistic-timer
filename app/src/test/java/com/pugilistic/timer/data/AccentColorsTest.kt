@@ -81,7 +81,7 @@ class AccentColorsTest {
 
     @Test
     fun bestOnColor_picksReadableTextForBackground() {
-        // Bright colours get dark text; dark colours get white text.
+        // Bright colors get dark text; dark colors get white text.
         assertEquals(AccentColors.LIGHT_ON_ACCENT_ARGB, AccentColors.bestOnColor(0xFFFFEB3B.toInt()))
         assertEquals(AccentColors.WHITE_ARGB, AccentColors.bestOnColor(0xFF1E3A8A.toInt()))
         assertEquals(AccentColors.DARK_ON_ACCENT_ARGB, AccentColors.bestOnColor(0xFFFF5A63.toInt(), AccentColors.DARK_ON_ACCENT_ARGB))
@@ -128,7 +128,7 @@ class AccentColorsTest {
     }
 
     @Test
-    fun readableOn_leavesAlreadyReadableColoursUntouched() {
+    fun readableOn_leavesAlreadyReadableColorsUntouched() {
         // Black on light and the brightened red on dark already clear 4.5:1.
         assertEquals(
             0xFF000000.toInt(),
@@ -157,7 +157,7 @@ class AccentColorsTest {
     private fun assertHueClose(original: Int, adjusted: Int) {
         val a = AccentColors.toHsv(original)
         val b = AccentColors.toHsv(adjusted)
-        if (a.saturation < 0.05f) return // greys have no meaningful hue
+        if (a.saturation < 0.05f) return // grays have no meaningful hue
         val rawDifference = abs(a.hue - b.hue)
         val difference = minOf(rawDifference, 360f - rawDifference)
         assertTrue(

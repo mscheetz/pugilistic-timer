@@ -6,7 +6,7 @@ import java.util.UUID
 /**
  * A named, reusable snapshot of the workout configuration. Appearance-only
  * preferences (the light/dark theme mode) are intentionally not part of a
- * saved timer; the accent colour is included because it is one of the saved
+ * saved timer; the accent color is included because it is one of the saved
  * fields.
  */
 data class SavedTimerConfig(
