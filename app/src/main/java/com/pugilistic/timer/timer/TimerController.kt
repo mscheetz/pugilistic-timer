@@ -60,6 +60,14 @@ class TimerController(
         scheduleTicker()
     }
 
+    /** Ends the start countdown early and begins round 1. */
+    fun startNow() {
+        if (timer.snapshot.phase != TimerPhase.COUNTDOWN) return
+        timer.startNow(clock())
+        publish()
+        scheduleTicker()
+    }
+
     /** Ends the current rest early and starts the next round. */
     fun skipRest() {
         if (timer.snapshot.phase != TimerPhase.BREAK) return

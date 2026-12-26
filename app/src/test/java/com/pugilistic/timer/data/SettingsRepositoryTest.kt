@@ -82,9 +82,9 @@ class SettingsRepositoryTest {
 
         assertEquals(15, loaded.roundSeconds)
         assertEquals(10, loaded.warningSeconds)
-        assertEquals(60, loaded.countdownSeconds)
+        assertEquals(999, loaded.countdownSeconds)
         assertEquals(99, loaded.rounds)
-        assertEquals(600, loaded.breakSeconds)
+        assertEquals(9_999, loaded.breakSeconds)
     }
 
     @Test
@@ -150,9 +150,9 @@ class SettingsRepositoryTest {
         assertEquals("Wild", loaded.name)
         assertEquals(15, loaded.roundSeconds)
         assertEquals(10, loaded.warningSeconds)
-        assertEquals(60, loaded.countdownSeconds)
+        assertEquals(999, loaded.countdownSeconds)
         assertEquals(99, loaded.rounds)
-        assertEquals(600, loaded.breakSeconds)
+        assertEquals(9_999, loaded.breakSeconds)
         assertEquals(0xFF2563EB.toInt(), loaded.accentColor)
 
         assertEquals(emptyList<SavedTimerConfig>(), SavedConfigCodec.decode("not json"))

@@ -67,9 +67,9 @@ final class SettingsStoreTests: XCTestCase {
         let loaded = store.load()
         XCTAssertEqual(loaded.roundSeconds, 15)
         XCTAssertEqual(loaded.warningSeconds, 10)
-        XCTAssertEqual(loaded.countdownSeconds, 60)
+        XCTAssertEqual(loaded.countdownSeconds, 999)
         XCTAssertEqual(loaded.rounds, 99)
-        XCTAssertEqual(loaded.breakSeconds, 600)
+        XCTAssertEqual(loaded.breakSeconds, 9_999)
     }
 
     func testInvalidStoredThemeFallsBackToSystem() {
@@ -129,9 +129,9 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertEqual(loaded[0].name, "Wild")
         XCTAssertEqual(loaded[0].roundSeconds, 15)
         XCTAssertEqual(loaded[0].warningSeconds, 10)
-        XCTAssertEqual(loaded[0].countdownSeconds, 60)
+        XCTAssertEqual(loaded[0].countdownSeconds, 999)
         XCTAssertEqual(loaded[0].rounds, 99)
-        XCTAssertEqual(loaded[0].breakSeconds, 600)
+        XCTAssertEqual(loaded[0].breakSeconds, 9_999)
         XCTAssertEqual(loaded[0].accentColor, 0xFF2563EB)
 
         defaults.set(Data("not json".utf8), forKey: "saved_timer_configs")

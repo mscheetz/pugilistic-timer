@@ -87,6 +87,12 @@ final class TimerStore: ObservableObject {
         publish()
     }
 
+    func startNow() {
+        guard timer.snapshot.phase == .countdown else { return }
+        timer.startNow(now: nowMillis())
+        publish()
+    }
+
     func togglePause() {
         if snapshot.isPaused {
             resumeWorkout()

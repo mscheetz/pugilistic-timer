@@ -81,9 +81,9 @@ final class SavedTimerConfigTests: XCTestCase {
         XCTAssertEqual(wild.name, "Wild")
         XCTAssertEqual(wild.roundSeconds, 15)
         XCTAssertEqual(wild.warningSeconds, 10)
-        XCTAssertEqual(wild.countdownSeconds, 60)
+        XCTAssertEqual(wild.countdownSeconds, 999)
         XCTAssertEqual(wild.rounds, 99)
-        XCTAssertEqual(wild.breakSeconds, 600)
+        XCTAssertEqual(wild.breakSeconds, 9_999)
         XCTAssertEqual(wild.accentColor, 0xFF2563EB)
     }
 

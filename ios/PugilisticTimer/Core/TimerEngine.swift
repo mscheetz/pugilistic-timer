@@ -45,7 +45,10 @@ public struct WorkoutConfig: Equatable, Sendable {
 
     public func sanitized() -> WorkoutConfig {
         let safeRound = min(max(roundSeconds, WorkoutConfig.minRoundSeconds), WorkoutConfig.maxRoundSeconds)
-        let maxWarning = max(safeRound - WorkoutConfig.minWarningGapSeconds, 0)
+        let maxWarning = min(
+            max(safeRound - WorkoutConfig.minWarningGapSeconds, 0),
+            WorkoutConfig.maxWarningSeconds
+        )
         return WorkoutConfig(
             roundSeconds: safeRound,
             warningSeconds: min(max(warningSeconds, 0), maxWarning),
@@ -65,11 +68,14 @@ public struct WorkoutConfig: Equatable, Sendable {
     public static let defaultBreakSeconds = 60
 
     public static let minRoundSeconds = 15
-    public static let maxRoundSeconds = 30 * 60
+    /// 99:59:59, matching the hours/minutes/seconds picker range.
+    public static let maxDurationSeconds = 99 * 3600 + 59 * 60 + 59
+    public static let maxRoundSeconds = maxDurationSeconds
     /// The clapper must have at least this much separation from the opening bell.
     public static let minWarningGapSeconds = 5
-    public static let maxCountdownSeconds = 60
-    public static let maxBreakSeconds = 10 * 60
+    public static let maxWarningSeconds = 60 * 60
+    public static let maxCountdownSeconds = maxDurationSeconds
+    public static let maxBreakSeconds = maxDurationSeconds
 }
 
 /// Immutable view of the timer at one instant.
@@ -238,6 +244,14 @@ public final class WorkoutTimer {
 
         phaseEndsAtMillis = now + snapshot.remainingMillis
         snapshot.isPaused = false
+    }
+
+    /// Ends the start countdown early and begins round 1 immediately.
+    public func startNow(now: Int64) {
+        guard snapshot.phase == .countdown else { return }
+        tick(now: now)
+        guard snapshot.phase == .countdown else { return }
+        beginRound(1, startsAtMillis: now)
     }
 
     /// Ends the current rest early and starts the next round immediately.

@@ -235,6 +235,16 @@ struct FullscreenTimerView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+            } else if state.phase == .countdown {
+                Button(action: { store.startNow() }) {
+                    Text("START NOW")
+                        .font(.barlowBold(16))
+                        .tracking(1.4)
+                        .foregroundColor(foreground)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
         }
     }

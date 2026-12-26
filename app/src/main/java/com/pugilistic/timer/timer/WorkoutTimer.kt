@@ -27,7 +27,9 @@ data class WorkoutConfig(
 ) {
     fun sanitized(): WorkoutConfig {
         val safeRound = roundSeconds.coerceIn(MIN_ROUND_SECONDS, MAX_ROUND_SECONDS)
-        val maxWarning = (safeRound - MIN_WARNING_GAP_SECONDS).coerceAtLeast(0)
+        val maxWarning = (safeRound - MIN_WARNING_GAP_SECONDS)
+            .coerceAtLeast(0)
+            .coerceAtMost(MAX_WARNING_SECONDS)
         return WorkoutConfig(
             roundSeconds = safeRound,
             warningSeconds = warningSeconds.coerceIn(0, maxWarning),
@@ -48,11 +50,14 @@ data class WorkoutConfig(
         const val DEFAULT_BREAK_SECONDS = 60
 
         const val MIN_ROUND_SECONDS = 15
-        const val MAX_ROUND_SECONDS = 30 * 60
+        /** 99:59:59, matching the hours/minutes/seconds picker range. */
+        const val MAX_DURATION_SECONDS = 99 * 3600 + 59 * 60 + 59
+        const val MAX_ROUND_SECONDS = MAX_DURATION_SECONDS
         /** The clapper must have at least this much separation from the opening bell. */
         const val MIN_WARNING_GAP_SECONDS = 5
-        const val MAX_COUNTDOWN_SECONDS = 60
-        const val MAX_BREAK_SECONDS = 10 * 60
+        const val MAX_WARNING_SECONDS = 60 * 60
+        const val MAX_COUNTDOWN_SECONDS = MAX_DURATION_SECONDS
+        const val MAX_BREAK_SECONDS = MAX_DURATION_SECONDS
     }
 }
 
@@ -202,6 +207,14 @@ class WorkoutTimer(
 
         phaseEndsAtMillis = now + snapshot.remainingMillis
         snapshot = snapshot.copy(isPaused = false)
+    }
+
+    /** Ends the start countdown early and begins round 1 immediately. */
+    fun startNow(now: Long) {
+        if (snapshot.phase != TimerPhase.COUNTDOWN) return
+        tick(now)
+        if (snapshot.phase != TimerPhase.COUNTDOWN) return
+        beginRound(round = 1, startsAtMillis = now)
     }
 
     /** Ends the current rest early and starts the next round immediately. */

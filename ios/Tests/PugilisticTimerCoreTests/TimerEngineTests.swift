@@ -568,9 +568,9 @@ final class TimerEngineTests: XCTestCase {
             WorkoutConfig(
                 roundSeconds: 15,
                 warningSeconds: 10,
-                countdownSeconds: 60,
+                countdownSeconds: 500,
                 rounds: 1,
-                breakSeconds: 600
+                breakSeconds: 5_000
             )
         )
 
@@ -585,7 +585,7 @@ final class TimerEngineTests: XCTestCase {
         XCTAssertEqual(
             tooLarge,
             WorkoutConfig(
-                roundSeconds: 1_800,
+                roundSeconds: 10_000,
                 warningSeconds: 0,
                 countdownSeconds: 0,
                 rounds: 100,
@@ -656,5 +656,42 @@ final class TimerEngineTests: XCTestCase {
 
     func testNoMaxRoundsAllowsLargeRoundCounts() {
         XCTAssertEqual(WorkoutConfig(rounds: 250).sanitized().rounds, 250)
+    }
+
+    func testStartNowEndsCountdownEarlyAndStartsRoundOne() {
+        let recorder = CueRecorder()
+        let timer = makeTimer(recorder)
+        let config = WorkoutConfig(
+            roundSeconds: 180,
+            warningSeconds: 10,
+            countdownSeconds: 30,
+            rounds: 2,
+            breakSeconds: 60
+        )
+
+        timer.start(config: config, now: 0)
+        XCTAssertEqual(timer.snapshot.phase, .countdown)
+        _ = recorder.drain()
+
+        timer.startNow(now: 5_000)
+        XCTAssertEqual(timer.snapshot.phase, .round)
+        XCTAssertEqual(timer.snapshot.round, 1)
+        XCTAssertEqual(timer.snapshot.remainingMillis, 180_000)
+        XCTAssertEqual(recorder.drain(), [bell1])
+    }
+
+    func testDurationsAllowUpTo99Hours59Minutes59Seconds() {
+        let maxDuration = 99 * 3600 + 59 * 60 + 59
+        XCTAssertEqual(WorkoutConfig.maxDurationSeconds, maxDuration)
+        let config = WorkoutConfig(
+            roundSeconds: maxDuration,
+            warningSeconds: WorkoutConfig.maxWarningSeconds,
+            countdownSeconds: maxDuration,
+            breakSeconds: maxDuration
+        ).sanitized()
+        XCTAssertEqual(config.roundSeconds, maxDuration)
+        XCTAssertEqual(config.warningSeconds, WorkoutConfig.maxWarningSeconds)
+        XCTAssertEqual(config.countdownSeconds, maxDuration)
+        XCTAssertEqual(config.breakSeconds, maxDuration)
     }
 }

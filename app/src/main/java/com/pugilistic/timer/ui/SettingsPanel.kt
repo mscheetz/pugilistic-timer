@@ -413,7 +413,9 @@ private fun WarningSetting(
     callbacks: TimerCallbacks,
     onEditTime: (TimeField) -> Unit,
 ) {
-    val maxWarning = (settings.roundSeconds - WorkoutConfig.MIN_WARNING_GAP_SECONDS).coerceAtLeast(0)
+    val maxWarning = (settings.roundSeconds - WorkoutConfig.MIN_WARNING_GAP_SECONDS)
+        .coerceAtLeast(0)
+        .coerceAtMost(WorkoutConfig.MAX_WARNING_SECONDS)
     SettingHeader(
         icon = Icons.Rounded.NotificationsActive,
         title = "Warning backoff",

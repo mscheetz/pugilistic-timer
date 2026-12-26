@@ -544,9 +544,9 @@ class WorkoutTimerTest {
             WorkoutConfig(
                 roundSeconds = 15,
                 warningSeconds = 10,
-                countdownSeconds = 60,
+                countdownSeconds = 500,
                 rounds = 1,
-                breakSeconds = 600,
+                breakSeconds = 5_000,
             ),
             tooSmall,
         )
@@ -561,7 +561,7 @@ class WorkoutTimerTest {
 
         assertEquals(
             WorkoutConfig(
-                roundSeconds = 1_800,
+                roundSeconds = 10_000,
                 warningSeconds = 0,
                 countdownSeconds = 0,
                 rounds = 100,
@@ -628,5 +628,38 @@ class WorkoutTimerTest {
     fun noMaxRounds_allowsLargeRoundCounts() {
         val config = WorkoutConfig(rounds = 250).sanitized()
         assertEquals(250, config.rounds)
+    }
+
+    @Test
+    fun startNow_endsCountdownEarlyAndStartsRoundOne() {
+        val recorder = CueRecorder()
+        val timer = WorkoutTimer(onCue = recorder)
+        val config = standardConfig.copy(countdownSeconds = 30, rounds = 2)
+
+        timer.start(config, now = 0L)
+        assertEquals(TimerPhase.COUNTDOWN, timer.snapshot.phase)
+        recorder.drain()
+
+        timer.startNow(now = 5_000L)
+        assertEquals(TimerPhase.ROUND, timer.snapshot.phase)
+        assertEquals(1, timer.snapshot.round)
+        assertEquals(180_000L, timer.snapshot.remainingMillis)
+        assertEquals(listOf(bell1), recorder.drain())
+    }
+
+    @Test
+    fun durations_allowUpTo99Hours59Minutes59Seconds() {
+        val max = WorkoutConfig.MAX_DURATION_SECONDS
+        assertEquals(99 * 3600 + 59 * 60 + 59, max)
+        val config = WorkoutConfig(
+            roundSeconds = max,
+            warningSeconds = WorkoutConfig.MAX_WARNING_SECONDS,
+            countdownSeconds = max,
+            breakSeconds = max,
+        ).sanitized()
+        assertEquals(max, config.roundSeconds)
+        assertEquals(WorkoutConfig.MAX_WARNING_SECONDS, config.warningSeconds)
+        assertEquals(max, config.countdownSeconds)
+        assertEquals(max, config.breakSeconds)
     }
 }
