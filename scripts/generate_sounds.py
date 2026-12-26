@@ -104,81 +104,30 @@ def make_bell() -> list[float]:
     return _normalise(samples, peak=0.88)
 
 
-def _whip_slap(
-    modes: list[tuple[float, float, float, float]],
-    *,
-    duration: float,
-    noise: float,
-    noise_decay: float,
-    noise_highpass: float,
-    attack: float,
-    seed: int,
-    detune: float,
-) -> list[float]:
-    frame_count = int(duration * SAMPLE_RATE)
-    rng = random.Random(seed)
-    samples: list[float] = []
-    previous_noise = 0.0
-    for i in range(frame_count):
-        t = i / SAMPLE_RATE
-        value = 0.0
-        for frequency, amplitude, decay, phase in modes:
-            f = frequency * detune
-            value += amplitude * math.sin(2.0 * math.pi * f * t + phase) * math.exp(-t / decay)
-        white = rng.uniform(-1.0, 1.0)
-        high = white - noise_highpass * previous_noise
-        previous_noise = white
-        value += noise * high * math.exp(-t / noise_decay)
-        samples.append(value)
-    attack_frames = max(1, int(attack * SAMPLE_RATE))
-    for i in range(min(attack_frames, frame_count)):
-        samples[i] *= i / attack_frames
-    return samples
-
-
 def make_clapper() -> list[float]:
-    """The selected warning cue: whip-crack-04, two sharp hardwood blocks.
+    """The selected UFC-style 10-second warning clapper (variant 4-deep).
 
-    Matches artifacts/whip-crack-samples/whip-crack-04.wav so regeneration
-    keeps the chosen two-strike warning sound.
+    Mirrors scripts/ufc_sound.py with the chosen deeper 1500 Hz variation:
+    44.1 kHz, 0.13 s, fast 30 decay, noise std 0.35, normalized to 0.9.
     """
-    modes = [
-        (1050.0, 0.34, 0.018, 0.0),
-        (1820.0, 0.48, 0.013, 0.5),
-        (3050.0, 0.56, 0.009, 1.0),
-        (4600.0, 0.44, 0.006, 1.6),
-        (6100.0, 0.22, 0.004, 2.2),
-    ]
-    duration = 0.095
-    first = _whip_slap(
-        modes,
-        duration=duration,
-        noise=1.0,
-        noise_decay=0.0021,
-        noise_highpass=0.95,
-        attack=0.00028,
-        seed=1404,
-        detune=1.0,
-    )
-    second = _whip_slap(
-        modes,
-        duration=duration,
-        noise=0.9,
-        noise_decay=0.0021,
-        noise_highpass=0.95,
-        attack=0.00028,
-        seed=2404,
-        detune=1.03,
-    )
-    frame_count = int(duration * SAMPLE_RATE)
-    mix = [0.0] * frame_count
-    for i, value in enumerate(first[:frame_count]):
-        mix[i] += value
-    offset = max(1, int(0.0009 * SAMPLE_RATE))
-    for i, value in enumerate(second[: max(0, frame_count - offset)]):
-        mix[offset + i] += value * 0.45
-    _fade(mix, 0.0, min(0.015, duration * 0.12))
-    return _normalise(mix, peak=0.9)
+    sample_rate = SAMPLE_RATE
+    duration = 0.13
+    frame_count = int(sample_rate * duration)
+    step = duration / frame_count
+    freq = 1500.0
+    rng = random.Random(4)
+    samples: list[float] = []
+
+    for i in range(frame_count):
+        t = i * step
+        noise = rng.gauss(0.0, 0.35)
+        envelope = math.exp(-30.0 * t)
+        tone = 0.65 * math.sin(2.0 * math.pi * freq * t) * envelope
+        samples.append(tone + 0.45 * noise * envelope)
+
+    return _normalise(samples, peak=0.9)
+
+
 
 def main() -> None:
     bell = make_bell()
