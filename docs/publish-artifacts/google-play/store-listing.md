@@ -8,6 +8,8 @@ details before submitting. Everything else below matches the app as shipped.
 - **App name:** `Pugilistic Timer`
 - **Package name:** `com.pugilistic.timer`
 - **Category:** Health & Fitness (app, free, not a game)
+- **Tags:** boxing, round timer, interval timer, HIIT, Tabata, circuit training,
+  workout timer, gym, combat sports, fitness, offline
 - **Default language:** English (United States)
 - **Contact email:** `<your-support-email>`
 - **Privacy policy URL:** host `docs/publish-artifacts/privacy-policy.html`
@@ -24,10 +26,10 @@ details before submitting. Everything else below matches the app as shipped.
 Boxing round timer with bells, interval warnings, saved setups and full screen.
 ```
 
-## Full description (1634 / 4,000 characters)
+## Full description (1710 / 4,000 characters)
 
 ```text
-Pugilistic Timer is a focused round timer for boxing and combat-sport training. Set your round length, warning clapper, start countdown, number of rounds, and rest between rounds. A single bell starts each round, two wooden clapper strikes warn you before the bell, three bells end a round, and five bells finish your last round.
+Pugilistic Timer is a focused round timer for boxing and combat-sport training, and works just as well for HIIT, Tabata, circuit, and other interval training. Set your round length, warning clapper, start countdown, number of rounds, and rest between rounds. A single bell starts each round, two wooden clapper strikes warn you before the bell, three bells end a round, and five bells finish your last round.
 
 Advanced settings unlock granular time pickers, direct whole-number entry for the round timer and rounds count, and an interval warning mode that sounds the double clapper every N seconds during each round. Save named configurations for jump rope, heavy bag, or grappling sessions and load them with a tap.
 

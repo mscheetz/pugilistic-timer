@@ -141,7 +141,7 @@ These are the places where the specification left room for interpretation:
 - **Notification permission.** On Android 13+ the app requests notification
   permission once per process when the first workout starts. If it is denied,
   the timer and audio cues still work, but Android hides the notification.
-- **Minimum Android version is 8.0 (API 26).** Compile and target SDK are 35.
+- **Minimum Android version is 8.0 (API 26).** Compile and target SDK are 36.
 
 ## Project structure
 
@@ -203,7 +203,7 @@ licenses/PhosphorIcons-LICENSE.txt
 Requirements:
 
 - JDK 17 or newer (verified with OpenJDK 21)
-- Android SDK Platform 35 and Build-Tools 35.0.0
+- Android SDK Platform 36 and Build-Tools 36.0.0
 - An Android Studio recent enough for AGP 8.7 / Kotlin 2.0, or just the CLI
 
 Point Gradle at your SDK (Android Studio does this automatically, or create
@@ -234,7 +234,7 @@ app and need a fresh release APK.
 #### 1. Check the prerequisites
 
 - Install **JDK 17 or newer**. Verify with `java -version`.
-- Install **Android SDK Platform 35** and **Build-Tools 35.0.0**. You can
+- Install **Android SDK Platform 36** and **Build-Tools 36.0.0**. You can
   install them through Android Studio's SDK Manager or `sdkmanager`.
 - Point Gradle at the SDK. Android Studio creates `local.properties`
   automatically; otherwise create it in the repository root with:
@@ -307,11 +307,11 @@ If you only want to rebuild the APK without cleaning, run:
 Verify the signature with the `apksigner` tool from Android Build-Tools:
 
 ```bash
-$ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose \
+$ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose \
   app/build/outputs/apk/release/app-release.apk
 ```
 
-On Windows, use `%ANDROID_HOME%\build-tools\35.0.0\apksigner.bat`.
+On Windows, use `%ANDROID_HOME%\build-tools\36.0.0\apksigner.bat`.
 
 Install it on a connected device or emulator:
 

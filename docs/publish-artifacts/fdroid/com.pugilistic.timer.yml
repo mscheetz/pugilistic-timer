@@ -10,9 +10,10 @@ AuthorWebSite: https://github.com/mscheetz/pugilistic-timer
 SourceCode: https://github.com/mscheetz/pugilistic-timer
 IssueTracker: https://github.com/mscheetz/pugilistic-timer/issues
 
-Summary: Boxing round timer with background audio and full-screen mode
+Summary: Boxing and interval training round timer with background audio
 Description: |
   Pugilistic Timer is a focused round timer for boxing and combat-sport
+  training, and works just as well for HIIT, Tabata, circuit, and other interval
   training. Configure round length, warning backoff, start countdown, rounds,
   and rest between rounds. Bells and a wooden clapper signal each phase while
   your music keeps playing.
