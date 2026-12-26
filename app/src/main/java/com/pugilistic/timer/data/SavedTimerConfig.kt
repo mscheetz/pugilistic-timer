@@ -19,6 +19,7 @@ data class SavedTimerConfig(
     val accentColor: Int,
     val soundEnabled: Boolean = true,
     val vibrationEnabled: Boolean = false,
+    val skipRest: Boolean = false,
 ) {
     fun normalized(): SavedTimerConfig {
         val clean = AppSettings(
@@ -30,6 +31,7 @@ data class SavedTimerConfig(
             accentColor = accentColor,
             soundEnabled = soundEnabled,
             vibrationEnabled = vibrationEnabled,
+            skipRest = skipRest,
         ).normalized()
         return copy(
             name = name.trim(),
@@ -41,6 +43,7 @@ data class SavedTimerConfig(
             accentColor = clean.accentColor,
             soundEnabled = clean.soundEnabled,
             vibrationEnabled = clean.vibrationEnabled,
+            skipRest = clean.skipRest,
         )
     }
 
@@ -55,6 +58,7 @@ data class SavedTimerConfig(
         accentColor = accentColor,
         soundEnabled = soundEnabled,
         vibrationEnabled = vibrationEnabled,
+        skipRest = skipRest,
     ).normalized()
 
     companion object {
@@ -73,6 +77,7 @@ data class SavedTimerConfig(
             accentColor = settings.accentColor,
             soundEnabled = settings.soundEnabled,
             vibrationEnabled = settings.vibrationEnabled,
+            skipRest = settings.skipRest,
         ).normalized()
     }
 }

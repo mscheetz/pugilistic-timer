@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 import UIKit
 
@@ -9,6 +10,7 @@ struct RootView: View {
     @State private var showEndDialog = false
     @State private var showAccentPicker = false
     @State private var fullscreenRequested = false
+    @State private var editingTimeField: TimeEditorField?
 
     private var isFullscreen: Bool {
         fullscreenRequested && store.snapshot.isActive
@@ -72,6 +74,17 @@ struct RootView: View {
         } message: {
             Text("The timer will stop and your round settings will be available again.")
         }
+        .sheet(item: $editingTimeField) { field in
+            TimeEditorSheet(
+                field: field,
+                settings: store.settings,
+                onCancel: { editingTimeField = nil },
+                onConfirm: { seconds in
+                    applyTime(field, seconds: seconds)
+                    editingTimeField = nil
+                }
+            )
+        }
         .onChange(of: store.snapshot.isActive) { isActive in
             if !isActive {
                 fullscreenRequested = false
@@ -104,13 +117,14 @@ struct RootView: View {
                 VStack(spacing: 18) {
                     TimerHeroView(
                         onRequestEnd: { showEndDialog = true },
-                        onEnterFullscreen: { fullscreenRequested = true }
+                        onEnterFullscreen: { fullscreenRequested = true },
+                        onEditRoundTime: { editingTimeField = .round }
                     )
 
                     if store.snapshot.phase == .idle {
-                        SettingsPanelView()
+                        SettingsPanelView(onEditTime: { editingTimeField = $0 })
                         SavedConfigsView()
-                        backgroundAudioNote
+                        versionLabel
                     }
                 }
                 .padding(.horizontal, 20)
@@ -122,20 +136,30 @@ struct RootView: View {
         }
     }
 
-    private var backgroundAudioNote: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "speaker.wave.2.fill")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
-                .padding(.top, 2)
-                .accessibilityHidden(true)
-            Text("Audio cues mix with your music, and the timer keeps running in the background with pause and end controls on screen.")
-                .font(.system(size: 12))
-                .lineSpacing(2)
-                .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+    private var versionLabel: some View {
+        let version = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+            .flatMap { $0.isEmpty ? nil : $0 } ?? "1.0.0"
+        return Text("Version \(version)")
+            .font(.barlowSemiBold(11))
+            .tracking(1.0)
+            .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 2)
+            .accessibilityLabel(Text("Version \(version)"))
+    }
+
+    private func applyTime(_ field: TimeEditorField, seconds: Int) {
+        let current = field.currentSeconds(store.settings)
+        let delta = seconds - current
+        switch field {
+        case .round:
+            store.adjustRound(delta)
+        case .warning:
+            store.adjustWarning(delta)
+        case .countdown:
+            store.adjustCountdown(delta)
+        case .rest:
+            store.adjustBreak(delta)
         }
-        .padding(.horizontal, 4)
     }
 }

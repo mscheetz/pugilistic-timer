@@ -61,7 +61,6 @@ class MainActivityTest {
 
     @Test
     fun launch_showsIdleTimerWithDefaults() {
-        composeRule.onNodeWithText("READY TO TRAIN").assertIsDisplayed()
         composeRule.onNodeWithText("START WORKOUT").assertIsDisplayed()
         composeRule.onNodeWithText("5 rounds · 1:00 rest · 0:10 countdown").assertIsDisplayed()
     }
@@ -159,7 +158,6 @@ class MainActivityTest {
             composeRule.onNodeWithText("END WORKOUT").performClick()
             composeRule.waitForIdle()
 
-            composeRule.onNodeWithText("READY TO TRAIN").assertIsDisplayed()
             composeRule.onNodeWithText("START WORKOUT").assertIsDisplayed()
             assertEquals(TimerPhase.IDLE, controller.state.value.phase)
             assertFalse(ShadowPowerManager.getLatestWakeLock().isHeld)
@@ -296,7 +294,7 @@ class MainActivityTest {
             // Ending resets the workout and exits full screen automatically.
             assertEquals(TimerPhase.IDLE, controller.state.value.phase)
             composeRule.onNodeWithText("RESTORE SIZE").assertDoesNotExist()
-            composeRule.onNodeWithText("READY TO TRAIN").assertIsDisplayed()
+            composeRule.onNodeWithText("START WORKOUT").assertIsDisplayed()
             composeRule.onNodeWithText("PUGILISTIC").assertIsDisplayed()
             assertTrue(shadowService.isStoppedBySelf)
             assertTrue(shadowService.isForegroundStopped)
@@ -367,7 +365,7 @@ class MainActivityTest {
             assertTrue(shadowService.isStoppedBySelf)
             assertTrue(shadowService.isForegroundStopped)
             assertNull(activeNotification(1001))
-            composeRule.onNodeWithText("READY TO TRAIN").assertIsDisplayed()
+            composeRule.onNodeWithText("START WORKOUT").assertIsDisplayed()
         } finally {
             serviceController.destroy()
         }
@@ -376,7 +374,7 @@ class MainActivityTest {
     @Test
     fun settingsChangesAndReset_flowThroughViewModelToIdleTimerConfig() {
         composeRule.onNodeWithText("5:00").performScrollTo().performClick()
-        composeRule.onAllNodesWithText("5:00").assertCountEquals(2)
+        composeRule.onAllNodesWithText("5:00").assertCountEquals(3)
         assertEquals(300, app.container.timerController.state.value.config.roundSeconds)
 
         composeRule.onNodeWithContentDescription("Increase rounds by one")
@@ -384,14 +382,16 @@ class MainActivityTest {
             .performClick()
         assertEquals(6, app.container.timerController.state.value.config.rounds)
 
-        composeRule.onNodeWithText("15s").performScrollTo().performClick()
+        composeRule.onNodeWithContentDescription("Increase warning backoff by 5 seconds")
+            .performScrollTo()
+            .performClick()
         assertEquals(15, app.container.timerController.state.value.config.warningSeconds)
 
         composeRule.onNodeWithContentDescription("Reset workout settings to defaults")
             .performScrollTo()
             .performClick()
 
-        composeRule.onAllNodesWithText("3:00").assertCountEquals(2)
+        composeRule.onAllNodesWithText("3:00").assertCountEquals(3)
         composeRule.onNodeWithText("5 rounds · 1:00 rest · 0:10 countdown").assertExists()
         val resetConfig = app.container.timerController.state.value.config
         assertEquals(180, resetConfig.roundSeconds)
@@ -477,6 +477,8 @@ class MainActivityTest {
         composeRule.onNodeWithContentDescription("Delete Sparring")
             .performScrollTo()
             .performClick()
+        composeRule.onNodeWithText("Delete saved timer?").assertIsDisplayed()
+        composeRule.onNodeWithText("DELETE").performClick()
         composeRule.waitForIdle()
         val remaining = runBlocking {
             withTimeout(5_000L) {

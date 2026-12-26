@@ -22,6 +22,8 @@ data class WorkoutConfig(
     val breakSeconds: Int = DEFAULT_BREAK_SECONDS,
     val soundEnabled: Boolean = true,
     val vibrationEnabled: Boolean = false,
+    /** When true, rest between rounds is skipped entirely. */
+    val skipRest: Boolean = false,
 ) {
     fun sanitized(): WorkoutConfig {
         val safeRound = roundSeconds.coerceIn(MIN_ROUND_SECONDS, MAX_ROUND_SECONDS)
@@ -30,10 +32,11 @@ data class WorkoutConfig(
             roundSeconds = safeRound,
             warningSeconds = warningSeconds.coerceIn(0, maxWarning),
             countdownSeconds = countdownSeconds.coerceIn(0, MAX_COUNTDOWN_SECONDS),
-            rounds = rounds.coerceIn(1, MAX_ROUNDS),
+            rounds = rounds.coerceAtLeast(1),
             breakSeconds = breakSeconds.coerceIn(0, MAX_BREAK_SECONDS),
             soundEnabled = soundEnabled,
             vibrationEnabled = vibrationEnabled,
+            skipRest = skipRest,
         )
     }
 
@@ -49,7 +52,6 @@ data class WorkoutConfig(
         /** The clapper must have at least this much separation from the opening bell. */
         const val MIN_WARNING_GAP_SECONDS = 5
         const val MAX_COUNTDOWN_SECONDS = 60
-        const val MAX_ROUNDS = 30
         const val MAX_BREAK_SECONDS = 10 * 60
     }
 }
@@ -163,7 +165,7 @@ class WorkoutTimer(
                     }
                     onCue.emit(SoundCue.Bell(strikes = 3))
                     val breakSeconds = snapshot.config.breakSeconds
-                    if (breakSeconds > 0) {
+                    if (!snapshot.config.skipRest && breakSeconds > 0) {
                         enterPhase(
                             phase = TimerPhase.BREAK,
                             round = snapshot.round,
@@ -200,6 +202,14 @@ class WorkoutTimer(
 
         phaseEndsAtMillis = now + snapshot.remainingMillis
         snapshot = snapshot.copy(isPaused = false)
+    }
+
+    /** Ends the current rest early and starts the next round immediately. */
+    fun skipRest(now: Long) {
+        if (snapshot.phase != TimerPhase.BREAK) return
+        tick(now)
+        if (snapshot.phase != TimerPhase.BREAK) return
+        beginRound(round = snapshot.round + 1, startsAtMillis = now)
     }
 
     /**

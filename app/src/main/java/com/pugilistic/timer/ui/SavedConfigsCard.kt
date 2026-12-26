@@ -67,14 +67,27 @@ fun SavedConfigsCard(
 ) {
     val colors = MaterialTheme.colorScheme
     var showSaveDialog by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<SavedTimerConfig?>(null) }
 
     if (showSaveDialog) {
         SaveConfigDialog(
+            existingNames = savedConfigs.map { it.name },
             onConfirm = { name ->
                 showSaveDialog = false
                 callbacks.saveCurrentConfig(name)
             },
             onDismiss = { showSaveDialog = false },
+        )
+    }
+
+    pendingDelete?.let { config ->
+        DeleteConfigDialog(
+            configName = config.name,
+            onConfirm = {
+                pendingDelete = null
+                callbacks.deleteSavedConfig(config.id)
+            },
+            onDismiss = { pendingDelete = null },
         )
     }
 
@@ -142,7 +155,7 @@ fun SavedConfigsCard(
                     SavedConfigRow(
                         config = config,
                         onApply = { callbacks.applySavedConfig(config.id) },
-                        onDelete = { callbacks.deleteSavedConfig(config.id) },
+                        onDelete = { pendingDelete = config },
                     )
                 }
             }
@@ -217,12 +230,26 @@ private fun SavedConfigRow(
 
 @Composable
 private fun SaveConfigDialog(
+    existingNames: List<String>,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     var name by remember { mutableStateOf("") }
+    var pendingOverwrite by remember { mutableStateOf<String?>(null) }
     val trimmed = name.trim()
+
+    pendingOverwrite?.let { overwriteName ->
+        OverwriteConfigDialog(
+            configName = overwriteName,
+            onConfirm = {
+                pendingOverwrite = null
+                onConfirm(overwriteName)
+            },
+            onDismiss = { pendingOverwrite = null },
+        )
+        return
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -256,7 +283,14 @@ private fun SaveConfigDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onConfirm(trimmed) },
+                onClick = {
+                    val duplicate = existingNames.any { it.equals(trimmed, ignoreCase = true) }
+                    if (duplicate) {
+                        pendingOverwrite = trimmed
+                    } else {
+                        onConfirm(trimmed)
+                    }
+                },
                 enabled = trimmed.isNotEmpty(),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -277,6 +311,128 @@ private fun SaveConfigDialog(
             TextButton(onClick = onDismiss) {
                 Text(
                     text = "CANCEL",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                    ),
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun DeleteConfigDialog(
+    configName: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Rounded.Delete,
+                contentDescription = null,
+                tint = colors.error,
+            )
+        },
+        title = {
+            Text(
+                text = "Delete saved timer?",
+                style = MaterialTheme.typography.headlineSmall,
+            )
+        },
+        text = {
+            Text(
+                text = "Delete \"$configName\"? This can't be undone.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.error,
+                    contentColor = colors.onError,
+                ),
+            ) {
+                Text(
+                    text = "DELETE",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                    ),
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "CANCEL",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                    ),
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun OverwriteConfigDialog(
+    configName: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Rounded.Save,
+                contentDescription = null,
+                tint = colors.primary,
+            )
+        },
+        title = {
+            Text(
+                text = "Overwrite saved timer?",
+                style = MaterialTheme.typography.headlineSmall,
+            )
+        },
+        text = {
+            Text(
+                text = "A saved timer named \"$configName\" already exists. Replace it with the current setup?",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary,
+                ),
+            ) {
+                Text(
+                    text = "OVERWRITE",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                    ),
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "KEEP EDITING",
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp,
@@ -387,7 +543,13 @@ internal fun configSummary(config: SavedTimerConfig): String {
     return buildList {
         add(formatDuration(config.roundSeconds))
         add(roundsLabel)
-        add("${formatDuration(config.breakSeconds)} rest")
+        add(
+            if (config.skipRest) {
+                "rest skipped"
+            } else {
+                "${formatDuration(config.breakSeconds)} rest"
+            },
+        )
         add("${config.warningSeconds}s backoff")
         add("${formatDuration(config.countdownSeconds)} start")
         add(AccentColors.displayName(config.accentColor))

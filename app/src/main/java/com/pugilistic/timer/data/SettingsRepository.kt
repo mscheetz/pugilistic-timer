@@ -56,6 +56,7 @@ class SettingsRepository(context: Context) {
             preferences[Keys.ACCENT_COLOR] = clean.accentColor
             preferences[Keys.SOUND_ENABLED] = clean.soundEnabled
             preferences[Keys.VIBRATION_ENABLED] = clean.vibrationEnabled
+            preferences[Keys.SKIP_REST] = clean.skipRest
         }
     }
 
@@ -76,6 +77,7 @@ class SettingsRepository(context: Context) {
         accentColor = this[Keys.ACCENT_COLOR] ?: AppSettings.Defaults.accentColor,
         soundEnabled = this[Keys.SOUND_ENABLED] ?: AppSettings.Defaults.soundEnabled,
         vibrationEnabled = this[Keys.VIBRATION_ENABLED] ?: AppSettings.Defaults.vibrationEnabled,
+        skipRest = this[Keys.SKIP_REST] ?: AppSettings.Defaults.skipRest,
     ).normalized()
 
     private companion object {
@@ -92,6 +94,7 @@ class SettingsRepository(context: Context) {
         val ACCENT_COLOR = intPreferencesKey("accent_color")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val VIBRATION_ENABLED = booleanPreferencesKey("vibration_enabled")
+        val SKIP_REST = booleanPreferencesKey("skip_rest")
         val SAVED_CONFIGS = stringPreferencesKey("saved_timer_configs")
     }
 }

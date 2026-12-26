@@ -8,10 +8,11 @@ interface TimerCallbacks {
     fun pauseWorkout()
     fun resumeWorkout()
     fun endWorkout()
+    fun skipRest()
 
     fun selectRoundPreset(seconds: Int)
     fun adjustRound(deltaSeconds: Int)
-    fun selectWarning(seconds: Int)
+    fun adjustWarning(deltaSeconds: Int)
     fun adjustCountdown(deltaSeconds: Int)
     fun adjustRounds(delta: Int)
     fun adjustBreak(deltaSeconds: Int)
@@ -21,6 +22,7 @@ interface TimerCallbacks {
 
     fun setSoundsEnabled(enabled: Boolean)
     fun setVibrationEnabled(enabled: Boolean)
+    fun setSkipRest(enabled: Boolean)
 
     fun saveCurrentConfig(name: String)
     fun applySavedConfig(id: String)

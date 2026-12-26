@@ -202,27 +202,40 @@ struct FullscreenTimerView: View {
     }
 
     private func controls(foreground: Color, background: Color, minHeight: CGFloat) -> some View {
-        HStack(spacing: 12) {
-            PrimaryActionButton(
-                text: state.isPaused ? "RESUME" : "PAUSE",
-                systemImage: state.isPaused ? "play.fill" : "pause.fill",
-                minHeight: minHeight,
-                containerColor: foreground,
-                contentColor: background,
-                action: { store.togglePause() }
-            )
-            .frame(maxWidth: .infinity)
+        VStack(spacing: 8) {
+            HStack(spacing: 12) {
+                PrimaryActionButton(
+                    text: state.isPaused ? "RESUME" : "PAUSE",
+                    systemImage: state.isPaused ? "play.fill" : "pause.fill",
+                    minHeight: minHeight,
+                    containerColor: foreground,
+                    contentColor: background,
+                    action: { store.togglePause() }
+                )
+                .frame(maxWidth: .infinity)
 
-            OutlinedActionButton(
-                text: "END",
-                systemImage: "stop.fill",
-                minHeight: minHeight,
-                foregroundColor: foreground,
-                fillColor: foreground.opacity(0.12),
-                borderColor: foreground.opacity(0.42),
-                horizontalPadding: 20,
-                action: onRequestEnd
-            )
+                OutlinedActionButton(
+                    text: "END",
+                    systemImage: "stop.fill",
+                    minHeight: minHeight,
+                    foregroundColor: foreground,
+                    fillColor: foreground.opacity(0.12),
+                    borderColor: foreground.opacity(0.42),
+                    horizontalPadding: 20,
+                    action: onRequestEnd
+                )
+            }
+            if state.phase == .rest {
+                Button(action: { store.skipRest() }) {
+                    Text("SKIP REST")
+                        .font(.barlowBold(16))
+                        .tracking(1.4)
+                        .foregroundColor(foreground)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 }

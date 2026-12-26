@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 /// Card that lists saved timer configurations and lets the user save/load/delete them.
@@ -7,6 +8,7 @@ struct SavedConfigsView: View {
 
     @State private var showSaveDialog = false
     @State private var draftName = ""
+    @State private var confirmAction: ConfirmAction?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -44,8 +46,19 @@ struct SavedConfigsView: View {
                 draftName = ""
             }
             Button("Save") {
-                store.saveCurrentConfig(named: draftName)
-                draftName = ""
+                let trimmed = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
+                let duplicate = store.savedConfigs.contains {
+                    $0.name.caseInsensitiveCompare(trimmed) == .orderedSame
+                }
+                if duplicate {
+                    draftName = ""
+                    DispatchQueue.main.async {
+                        confirmAction = .overwrite(trimmed)
+                    }
+                } else {
+                    store.saveCurrentConfig(named: trimmed)
+                    draftName = ""
+                }
             }
             .disabled(draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         } message: {
@@ -86,6 +99,28 @@ struct SavedConfigsView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Save current timer configuration"))
+        }
+        .alert(item: $confirmAction) { action in
+            switch action {
+            case .delete(let config):
+                return Alert(
+                    title: Text("Delete saved timer?"),
+                    message: Text("Delete \"\(config.name)\"? This can't be undone."),
+                    primaryButton: .destructive(Text("Delete")) {
+                        store.deleteSavedConfig(config.id)
+                    },
+                    secondaryButton: .cancel(Text("Cancel"))
+                )
+            case .overwrite(let name):
+                return Alert(
+                    title: Text("Overwrite saved timer?"),
+                    message: Text("A saved timer named \"\(name)\" already exists. Replace it with the current setup?"),
+                    primaryButton: .destructive(Text("Overwrite")) {
+                        store.saveCurrentConfig(named: name)
+                    },
+                    secondaryButton: .cancel(Text("Cancel"))
+                )
+            }
         }
     }
 
@@ -128,7 +163,7 @@ struct SavedConfigsView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Load \(config.name)"))
 
-            Button(action: { store.deleteSavedConfig(config.id) }) {
+            Button(action: { confirmAction = .delete(config) }) {
                 Image(systemName: "trash")
                     .font(.system(size: 16, weight: .medium))
                     .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
@@ -142,10 +177,13 @@ struct SavedConfigsView: View {
 
     private func configSummary(_ config: SavedTimerConfig) -> String {
         let roundsLabel = config.rounds == 1 ? "1 round" : "\(config.rounds) rounds"
+        let restLabel = config.skipRest
+            ? "rest skipped"
+            : "\(formatDuration(seconds: config.breakSeconds)) rest"
         var parts = [
             formatDuration(seconds: config.roundSeconds),
             roundsLabel,
-            "\(formatDuration(seconds: config.breakSeconds)) rest",
+            restLabel,
             "\(config.warningSeconds)s backoff",
             "\(formatDuration(seconds: config.countdownSeconds)) start",
             AccentColors.displayName(config.accentColor),
@@ -153,5 +191,17 @@ struct SavedConfigsView: View {
         if !config.soundEnabled { parts.append("Sound off") }
         if config.vibrationEnabled { parts.append("Vibration on") }
         return parts.joined(separator: " · ")
+    }
+}
+
+private enum ConfirmAction: Identifiable {
+    case delete(SavedTimerConfig)
+    case overwrite(String)
+
+    var id: String {
+        switch self {
+        case .delete(let config): return "delete-\(config.id)"
+        case .overwrite(let name): return "overwrite-\(name)"
+        }
     }
 }

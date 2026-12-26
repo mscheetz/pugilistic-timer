@@ -20,6 +20,8 @@ public struct WorkoutConfig: Equatable, Sendable {
     public var breakSeconds: Int
     public var soundEnabled: Bool
     public var vibrationEnabled: Bool
+    /// When true, rest between rounds is skipped entirely.
+    public var skipRest: Bool
 
     public init(
         roundSeconds: Int = WorkoutConfig.defaultRoundSeconds,
@@ -28,7 +30,8 @@ public struct WorkoutConfig: Equatable, Sendable {
         rounds: Int = WorkoutConfig.defaultRounds,
         breakSeconds: Int = WorkoutConfig.defaultBreakSeconds,
         soundEnabled: Bool = true,
-        vibrationEnabled: Bool = false
+        vibrationEnabled: Bool = false,
+        skipRest: Bool = false
     ) {
         self.roundSeconds = roundSeconds
         self.warningSeconds = warningSeconds
@@ -37,6 +40,7 @@ public struct WorkoutConfig: Equatable, Sendable {
         self.breakSeconds = breakSeconds
         self.soundEnabled = soundEnabled
         self.vibrationEnabled = vibrationEnabled
+        self.skipRest = skipRest
     }
 
     public func sanitized() -> WorkoutConfig {
@@ -46,10 +50,11 @@ public struct WorkoutConfig: Equatable, Sendable {
             roundSeconds: safeRound,
             warningSeconds: min(max(warningSeconds, 0), maxWarning),
             countdownSeconds: min(max(countdownSeconds, 0), WorkoutConfig.maxCountdownSeconds),
-            rounds: min(max(rounds, 1), WorkoutConfig.maxRounds),
+            rounds: max(rounds, 1),
             breakSeconds: min(max(breakSeconds, 0), WorkoutConfig.maxBreakSeconds),
             soundEnabled: soundEnabled,
-            vibrationEnabled: vibrationEnabled
+            vibrationEnabled: vibrationEnabled,
+            skipRest: skipRest
         )
     }
 
@@ -64,7 +69,6 @@ public struct WorkoutConfig: Equatable, Sendable {
     /// The clapper must have at least this much separation from the opening bell.
     public static let minWarningGapSeconds = 5
     public static let maxCountdownSeconds = 60
-    public static let maxRounds = 30
     public static let maxBreakSeconds = 10 * 60
 }
 
@@ -196,7 +200,7 @@ public final class WorkoutTimer {
                 }
                 onCue(.bell(strikes: 3))
                 let breakSeconds = snapshot.config.breakSeconds
-                if breakSeconds > 0 {
+                if !snapshot.config.skipRest && breakSeconds > 0 {
                     enterPhase(
                         phase: .rest,
                         round: snapshot.round,
@@ -234,6 +238,14 @@ public final class WorkoutTimer {
 
         phaseEndsAtMillis = now + snapshot.remainingMillis
         snapshot.isPaused = false
+    }
+
+    /// Ends the current rest early and starts the next round immediately.
+    public func skipRest(now: Int64) {
+        guard snapshot.phase == .rest else { return }
+        tick(now: now)
+        guard snapshot.phase == .rest else { return }
+        beginRound(snapshot.round + 1, startsAtMillis: now)
     }
 
     /// Stops the workout and returns to idle. When `config` is omitted the last

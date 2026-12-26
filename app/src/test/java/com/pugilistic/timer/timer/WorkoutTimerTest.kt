@@ -564,7 +564,7 @@ class WorkoutTimerTest {
                 roundSeconds = 1_800,
                 warningSeconds = 0,
                 countdownSeconds = 0,
-                rounds = 30,
+                rounds = 100,
                 breakSeconds = 0,
             ),
             tooLarge,
@@ -580,5 +580,53 @@ class WorkoutTimerTest {
         assertEquals(10, WorkoutConfig.DEFAULT_COUNTDOWN_SECONDS)
         assertEquals(5, WorkoutConfig.DEFAULT_ROUNDS)
         assertEquals(60, WorkoutConfig.DEFAULT_BREAK_SECONDS)
+    }
+
+    @Test
+    fun skipRest_jumpsStraightToNextRoundWithoutBreak() {
+        val recorder = CueRecorder()
+        val timer = WorkoutTimer(onCue = recorder)
+        val config = WorkoutConfig(
+            roundSeconds = 30,
+            warningSeconds = 10,
+            countdownSeconds = 0,
+            rounds = 3,
+            breakSeconds = 60,
+            skipRest = true,
+        )
+
+        timer.start(config, now = 0L)
+        assertEquals(TimerPhase.ROUND, timer.snapshot.phase)
+        assertEquals(1, timer.snapshot.round)
+        recorder.drain()
+
+        timer.tick(30_000L)
+        assertEquals(TimerPhase.ROUND, timer.snapshot.phase)
+        assertEquals(2, timer.snapshot.round)
+        assertEquals(listOf(bell3, bell1), recorder.drain())
+    }
+
+    @Test
+    fun skipRestNow_endsBreakEarlyAndStartsNextRound() {
+        val recorder = CueRecorder()
+        val timer = WorkoutTimer(onCue = recorder)
+        val config = standardConfig.copy(countdownSeconds = 0, breakSeconds = 60)
+
+        timer.start(config, now = 0L)
+        timer.tick(180_000L)
+        assertEquals(TimerPhase.BREAK, timer.snapshot.phase)
+        recorder.drain()
+
+        timer.skipRest(now = 190_000L)
+        assertEquals(TimerPhase.ROUND, timer.snapshot.phase)
+        assertEquals(2, timer.snapshot.round)
+        assertEquals(180_000L, timer.snapshot.remainingMillis)
+        assertEquals(listOf(bell1), recorder.drain())
+    }
+
+    @Test
+    fun noMaxRounds_allowsLargeRoundCounts() {
+        val config = WorkoutConfig(rounds = 250).sanitized()
+        assertEquals(250, config.rounds)
     }
 }

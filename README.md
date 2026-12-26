@@ -15,24 +15,27 @@ colour can be changed to any preset or custom colour.
 
 - **Round timer** — defaults to `3:00` with a `3:00` / `5:00` preset pair and
   `±15s` fine adjustment (`0:15`–`30:00`).
-- **Warning backoff** — default `10s`; presets `5s`, `10s`, `15s`, `20s`, and
-  `30s`. Options that would leave less than five seconds before the closing
-  bell are disabled.
+- **Warning backoff** — default `10s`; adjusted in `5s` steps with `0s`
+  meaning no warning clapper, always leaving at least five seconds before the
+  closing bell.
 - **Start countdown** — default `10s`; adjustable in `5s` steps (`0:00`–`1:00`,
   including no countdown at all).
-- **Rounds** — default `5`; adjustable from `1` to `30`.
+- **Rounds** — default `5`; adjustable with no maximum.
 - **Rest between rounds** — default `1:00`; adjustable in `15s` steps
-  (`0:00`–`10:00`, including back-to-back rounds).
+  (`0:00`–`10:00`, including back-to-back rounds), plus a **Skip rest** option
+  to jump straight to the next round (with a SKIP REST action during a rest).
 - **Sound and vibration** — sound cues are on by default and can be turned off;
   optional vibration feedback is off by default and can be turned on. Both
   choices are persisted and included in saved configurations.
 - **Saved timer configurations** — save the current round length, rounds, rest,
   backoff, start countdown, accent colour, sound, and vibration settings under a
   name. Saved configurations are listed below the settings card and can be
-  loaded with a tap or deleted individually. The most recently used
+  loaded with a tap or deleted individually. Saving over an existing name and
+  deleting a configuration both ask for confirmation. The most recently used
   configuration is restored automatically on launch.
-- **Sound cues** — synthesized bell and wooden clapper that play alongside
-  whatever music or podcast is already running.
+- **Sound cues** — synthesized bell and warm wooden clapper that play alongside
+  whatever music or podcast is already running. Any time value in settings can
+  be tapped to open a scrolling minutes/seconds picker.
 - **Pause / Resume** — available in the countdown, round, and rest phases, from
   the app or from the notification.
 - **Full-screen timer** — while a workout is active, the expand button in the
@@ -50,9 +53,9 @@ colour can be changed to any preset or custom colour.
   the workout finishes.
 - **Light / Dark / System theme** — defaults to System and is switchable from
   the theme button in the header.
-- **Persistent settings** — round preferences, theme, accent colour, sound,
-  vibration, and saved timer configurations are stored with Preferences
-  DataStore.
+- **Persistent settings** — round preferences, skip rest, theme, accent colour,
+  sound, vibration, and saved timer configurations are stored with Preferences
+  DataStore. The app version is shown at the bottom of the screen.
 - **Boxing-glove branding** — the adaptive launcher icon and in-app header mark
   pair a boxing glove with a stopwatch; the notification small icon uses the
   same mark.

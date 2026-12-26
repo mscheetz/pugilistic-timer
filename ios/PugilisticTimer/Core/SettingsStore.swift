@@ -43,6 +43,9 @@ public final class SettingsStore {
         if defaults.object(forKey: Keys.vibrationEnabled) != nil {
             settings.vibrationEnabled = defaults.bool(forKey: Keys.vibrationEnabled)
         }
+        if defaults.object(forKey: Keys.skipRest) != nil {
+            settings.skipRest = defaults.bool(forKey: Keys.skipRest)
+        }
 
         return settings.normalized()
     }
@@ -58,6 +61,7 @@ public final class SettingsStore {
         defaults.set(Int(clean.accentColor), forKey: Keys.accentColor)
         defaults.set(clean.soundEnabled, forKey: Keys.soundEnabled)
         defaults.set(clean.vibrationEnabled, forKey: Keys.vibrationEnabled)
+        defaults.set(clean.skipRest, forKey: Keys.skipRest)
     }
 
     public func loadSavedConfigs() -> [SavedTimerConfig] {
@@ -81,6 +85,7 @@ public final class SettingsStore {
         static let accentColor = "accent_color"
         static let soundEnabled = "sound_enabled"
         static let vibrationEnabled = "vibration_enabled"
+        static let skipRest = "skip_rest"
         static let savedConfigs = "saved_timer_configs"
     }
 }

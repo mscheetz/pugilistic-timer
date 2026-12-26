@@ -75,6 +75,10 @@ class MainViewModel(private val container: AppContainer) : ViewModel(), TimerCal
         controller.end()
     }
 
+    override fun skipRest() {
+        controller.skipRest()
+    }
+
     override fun selectRoundPreset(seconds: Int) {
         updateSettings { it.copy(roundSeconds = seconds) }
     }
@@ -83,8 +87,8 @@ class MainViewModel(private val container: AppContainer) : ViewModel(), TimerCal
         updateSettings { it.copy(roundSeconds = it.roundSeconds + deltaSeconds) }
     }
 
-    override fun selectWarning(seconds: Int) {
-        updateSettings { it.copy(warningSeconds = seconds) }
+    override fun adjustWarning(deltaSeconds: Int) {
+        updateSettings { it.copy(warningSeconds = it.warningSeconds + deltaSeconds) }
     }
 
     override fun adjustCountdown(deltaSeconds: Int) {
@@ -122,6 +126,10 @@ class MainViewModel(private val container: AppContainer) : ViewModel(), TimerCal
 
     override fun setVibrationEnabled(enabled: Boolean) {
         updateSettings { it.copy(vibrationEnabled = enabled) }
+    }
+
+    override fun setSkipRest(enabled: Boolean) {
+        updateSettings { it.copy(skipRest = enabled) }
     }
 
     override fun saveCurrentConfig(name: String) {

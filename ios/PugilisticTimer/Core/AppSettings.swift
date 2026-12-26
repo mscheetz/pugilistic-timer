@@ -30,6 +30,8 @@ public struct AppSettings: Equatable, Sendable {
     public var soundEnabled: Bool
     /// Whether the device vibrates on sound cues; off by default.
     public var vibrationEnabled: Bool
+    /// Skip rest between rounds entirely; off by default.
+    public var skipRest: Bool
 
     public init(
         roundSeconds: Int = AppSettings.defaults.roundSeconds,
@@ -40,7 +42,8 @@ public struct AppSettings: Equatable, Sendable {
         themeMode: ThemeMode = AppSettings.defaults.themeMode,
         accentColor: ARGB = AppSettings.defaults.accentColor,
         soundEnabled: Bool = AppSettings.defaults.soundEnabled,
-        vibrationEnabled: Bool = AppSettings.defaults.vibrationEnabled
+        vibrationEnabled: Bool = AppSettings.defaults.vibrationEnabled,
+        skipRest: Bool = AppSettings.defaults.skipRest
     ) {
         self.roundSeconds = roundSeconds
         self.warningSeconds = warningSeconds
@@ -51,6 +54,7 @@ public struct AppSettings: Equatable, Sendable {
         self.accentColor = accentColor
         self.soundEnabled = soundEnabled
         self.vibrationEnabled = vibrationEnabled
+        self.skipRest = skipRest
     }
 
     public static let defaults = AppSettings(
@@ -62,12 +66,13 @@ public struct AppSettings: Equatable, Sendable {
         themeMode: .system,
         accentColor: AccentColors.defaultARGB,
         soundEnabled: true,
-        vibrationEnabled: false
+        vibrationEnabled: false,
+        skipRest: false
     )
 
     public static let roundPresets: [Int] = [180, 300]
-    public static let warningPresets: [Int] = [5, 10, 15, 20, 30]
     public static let roundStepSeconds = 15
+    public static let warningStepSeconds = 5
     public static let countdownStepSeconds = 5
     public static let breakStepSeconds = 15
 
@@ -79,7 +84,8 @@ public struct AppSettings: Equatable, Sendable {
             rounds: rounds,
             breakSeconds: breakSeconds,
             soundEnabled: soundEnabled,
-            vibrationEnabled: vibrationEnabled
+            vibrationEnabled: vibrationEnabled,
+            skipRest: skipRest
         ).sanitized()
     }
 
@@ -95,7 +101,8 @@ public struct AppSettings: Equatable, Sendable {
             themeMode: themeMode,
             accentColor: AccentColors.normalize(accentColor),
             soundEnabled: config.soundEnabled,
-            vibrationEnabled: config.vibrationEnabled
+            vibrationEnabled: config.vibrationEnabled,
+            skipRest: config.skipRest
         )
     }
 }

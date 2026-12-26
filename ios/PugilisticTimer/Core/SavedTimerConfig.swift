@@ -15,6 +15,7 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
     public let accentColor: ARGB
     public let soundEnabled: Bool
     public let vibrationEnabled: Bool
+    public let skipRest: Bool
 
     public init(
         id: String = UUID().uuidString,
@@ -26,7 +27,8 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
         breakSeconds: Int = AppSettings.defaults.breakSeconds,
         accentColor: ARGB = AppSettings.defaults.accentColor,
         soundEnabled: Bool = AppSettings.defaults.soundEnabled,
-        vibrationEnabled: Bool = AppSettings.defaults.vibrationEnabled
+        vibrationEnabled: Bool = AppSettings.defaults.vibrationEnabled,
+        skipRest: Bool = AppSettings.defaults.skipRest
     ) {
         self.id = id
         self.name = name
@@ -38,11 +40,12 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
         self.accentColor = accentColor
         self.soundEnabled = soundEnabled
         self.vibrationEnabled = vibrationEnabled
+        self.skipRest = skipRest
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, name, roundSeconds, warningSeconds, countdownSeconds
-        case rounds, breakSeconds, accentColor, soundEnabled, vibrationEnabled
+        case rounds, breakSeconds, accentColor, soundEnabled, vibrationEnabled, skipRest
     }
 
     public init(from decoder: Decoder) throws {
@@ -57,6 +60,7 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
         accentColor = try container.decode(ARGB.self, forKey: .accentColor)
         soundEnabled = try container.decodeIfPresent(Bool.self, forKey: .soundEnabled) ?? true
         vibrationEnabled = try container.decodeIfPresent(Bool.self, forKey: .vibrationEnabled) ?? false
+        skipRest = try container.decodeIfPresent(Bool.self, forKey: .skipRest) ?? false
     }
 
     public func normalized() -> SavedTimerConfig {
@@ -68,7 +72,8 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
             breakSeconds: breakSeconds,
             accentColor: accentColor,
             soundEnabled: soundEnabled,
-            vibrationEnabled: vibrationEnabled
+            vibrationEnabled: vibrationEnabled,
+            skipRest: skipRest
         ).normalized()
         return SavedTimerConfig(
             id: id,
@@ -80,7 +85,8 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
             breakSeconds: clean.breakSeconds,
             accentColor: clean.accentColor,
             soundEnabled: clean.soundEnabled,
-            vibrationEnabled: clean.vibrationEnabled
+            vibrationEnabled: clean.vibrationEnabled,
+            skipRest: clean.skipRest
         )
     }
 
@@ -95,7 +101,8 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
             themeMode: current.themeMode,
             accentColor: accentColor,
             soundEnabled: soundEnabled,
-            vibrationEnabled: vibrationEnabled
+            vibrationEnabled: vibrationEnabled,
+            skipRest: skipRest
         ).normalized()
     }
 
@@ -114,7 +121,8 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
             breakSeconds: settings.breakSeconds,
             accentColor: settings.accentColor,
             soundEnabled: settings.soundEnabled,
-            vibrationEnabled: settings.vibrationEnabled
+            vibrationEnabled: settings.vibrationEnabled,
+            skipRest: settings.skipRest
         ).normalized()
     }
 }
