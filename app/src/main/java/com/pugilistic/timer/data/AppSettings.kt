@@ -53,7 +53,8 @@ data class AppSettings(
             accentColor = AccentColors.normalize(accentColor),
             soundEnabled = config.soundEnabled,
             vibrationEnabled = config.vibrationEnabled,
-            skipRest = config.skipRest,
+            // The Skip rest setting was removed; 0:00 rest is the supported way.
+            skipRest = false,
         )
     }
 

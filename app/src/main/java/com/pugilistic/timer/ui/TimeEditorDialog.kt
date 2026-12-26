@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -28,7 +29,7 @@ import com.pugilistic.timer.timer.WorkoutConfig
 import com.pugilistic.timer.timer.formatDuration
 import java.util.Locale
 
-/** Settings values that open the scrolling minutes/seconds time editor. */
+/** Settings values that open the scrolling time editor. */
 enum class TimeField {
     ROUND,
     WARNING,
@@ -58,10 +59,15 @@ internal fun TimeField.minSeconds(): Int = when (this) {
 internal fun TimeField.maxSeconds(settings: AppSettings): Int = when (this) {
     TimeField.ROUND -> WorkoutConfig.MAX_ROUND_SECONDS
     TimeField.WARNING ->
-        (settings.roundSeconds - WorkoutConfig.MIN_WARNING_GAP_SECONDS).coerceAtLeast(0)
+        (settings.roundSeconds - WorkoutConfig.MIN_WARNING_GAP_SECONDS)
+            .coerceAtLeast(0)
+            .coerceAtMost(WorkoutConfig.MAX_WARNING_SECONDS)
     TimeField.COUNTDOWN -> WorkoutConfig.MAX_COUNTDOWN_SECONDS
     TimeField.REST -> WorkoutConfig.MAX_BREAK_SECONDS
 }
+
+/** Round/rest/countdown expose 99:59:59 wheels; warning keeps minute/second wheels. */
+internal fun TimeField.usesHoursWheels(): Boolean = this != TimeField.WARNING
 
 @Composable
 internal fun TimeEditorDialog(
@@ -74,12 +80,20 @@ internal fun TimeEditorDialog(
     val initial = field.currentSeconds(settings)
     val minSeconds = field.minSeconds()
     val maxSeconds = field.maxSeconds(settings)
-    var minutes by remember(field) { mutableIntStateOf(initial / 60) }
+    val usesHours = field.usesHoursWheels()
+    var hours by remember(field) { mutableIntStateOf(initial / 3600) }
+    var minutes by remember(field) {
+        mutableIntStateOf(if (usesHours) (initial % 3600) / 60 else initial / 60)
+    }
     var seconds by remember(field) { mutableIntStateOf(initial % 60) }
 
-    val maxMinutes = maxSeconds / 60
-    val maxSecondForMinutes = if (minutes >= maxMinutes) maxSeconds % 60 else 59
-    val totalSeconds = minutes * 60 + seconds.coerceAtMost(maxSecondForMinutes)
+    val maxMinutes = if (usesHours) 59 else maxSeconds / 60
+    val maxSecondForMinutes = if (usesHours || minutes < maxMinutes) 59 else maxSeconds % 60
+    val totalSeconds = if (usesHours) {
+        hours * 3600 + minutes * 60 + seconds
+    } else {
+        minutes * 60 + seconds.coerceAtMost(maxSecondForMinutes)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -95,32 +109,48 @@ internal fun TimeEditorDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = "Scroll to set minutes and seconds.",
+                    text = if (usesHours) {
+                        "Scroll to set hours, minutes, and seconds."
+                    } else {
+                        "Scroll to set minutes and seconds."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    if (usesHours) {
+                        WheelColumn(
+                            label = "HRS",
+                            value = hours,
+                            minValue = 0,
+                            maxValue = 99,
+                            onValueChange = { hours = it },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                     WheelColumn(
                         label = "MIN",
-                        value = minutes,
+                        value = minutes.coerceAtMost(maxMinutes),
                         minValue = 0,
                         maxValue = maxMinutes,
                         onValueChange = { newMinutes ->
                             minutes = newMinutes
-                            val newMax = if (newMinutes >= maxMinutes) maxSeconds % 60 else 59
-                            if (seconds > newMax) seconds = newMax
+                            if (!usesHours) {
+                                val newMax = if (newMinutes >= maxMinutes) maxSeconds % 60 else 59
+                                if (seconds > newMax) seconds = newMax
+                            }
                         },
                         modifier = Modifier.weight(1f),
                     )
                     WheelColumn(
                         label = "SEC",
-                        value = seconds.coerceAtMost(maxSecondForMinutes),
+                        value = if (usesHours) seconds else seconds.coerceAtMost(maxSecondForMinutes),
                         minValue = 0,
-                        maxValue = maxSecondForMinutes.coerceAtLeast(0),
+                        maxValue = if (usesHours) 59 else maxSecondForMinutes.coerceAtLeast(0),
                         onValueChange = { seconds = it },
                         modifier = Modifier.weight(1f),
                     )
@@ -145,7 +175,7 @@ internal fun TimeEditorDialog(
                     }
                     onDismiss()
                 },
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.primary,
                     contentColor = colors.onPrimary,
@@ -191,7 +221,7 @@ private fun WheelColumn(
             factory = { context ->
                 NumberPicker(context).apply {
                     descendantFocusability = NumberPicker.FOCUS_BLOCK_DESCENDANTS
-                    wrapSelectorWheel = false
+                    wrapSelectorWheel = true
                     setFormatter { String.format(Locale.US, "%02d", it) }
                     this.minValue = minValue
                     this.maxValue = maxValue.coerceAtLeast(minValue)

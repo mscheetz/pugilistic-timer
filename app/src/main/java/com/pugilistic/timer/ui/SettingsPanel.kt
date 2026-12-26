@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Refresh
@@ -110,15 +109,6 @@ fun SettingsPanel(
             RoundsSetting(settings, callbacks)
             SettingsDivider()
             RestSetting(settings, callbacks, onEditTime)
-            SettingsDivider()
-            ToggleSetting(
-                icon = Icons.Rounded.FastForward,
-                title = "Skip rest",
-                subtitle = "Go straight to the next round",
-                checked = settings.skipRest,
-                toggleDescription = "Skip rest between rounds",
-                onCheckedChange = callbacks::setSkipRest,
-            )
             SettingsDivider()
             WarningSetting(settings, callbacks, onEditTime)
             SettingsDivider()
@@ -413,7 +403,9 @@ private fun WarningSetting(
     callbacks: TimerCallbacks,
     onEditTime: (TimeField) -> Unit,
 ) {
-    val maxWarning = (settings.roundSeconds - WorkoutConfig.MIN_WARNING_GAP_SECONDS).coerceAtLeast(0)
+    val maxWarning = (settings.roundSeconds - WorkoutConfig.MIN_WARNING_GAP_SECONDS)
+        .coerceAtLeast(0)
+        .coerceAtMost(WorkoutConfig.MAX_WARNING_SECONDS)
     SettingHeader(
         icon = Icons.Rounded.NotificationsActive,
         title = "Warning backoff",

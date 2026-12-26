@@ -9,6 +9,7 @@ interface TimerCallbacks {
     fun resumeWorkout()
     fun endWorkout()
     fun skipRest()
+    fun startNow()
 
     fun selectRoundPreset(seconds: Int)
     fun adjustRound(deltaSeconds: Int)

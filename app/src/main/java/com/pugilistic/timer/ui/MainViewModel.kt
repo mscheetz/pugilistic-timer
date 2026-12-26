@@ -79,6 +79,10 @@ class MainViewModel(private val container: AppContainer) : ViewModel(), TimerCal
         controller.skipRest()
     }
 
+    override fun startNow() {
+        controller.startNow()
+    }
+
     override fun selectRoundPreset(seconds: Int) {
         updateSettings { it.copy(roundSeconds = seconds) }
     }

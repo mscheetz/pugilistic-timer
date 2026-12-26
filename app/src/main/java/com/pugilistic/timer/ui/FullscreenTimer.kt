@@ -313,6 +313,22 @@ private fun FullscreenControls(
                     color = foreground,
                 )
             }
+        } else if (state.phase == TimerPhase.COUNTDOWN) {
+            TextButton(
+                onClick = callbacks::startNow,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(
+                    text = "START NOW",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.4.sp,
+                    ),
+                    color = foreground,
+                )
+            }
         }
     }
 }

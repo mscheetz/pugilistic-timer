@@ -40,13 +40,19 @@ enum TimeEditorField: String, Identifiable {
         case .round:
             return WorkoutConfig.maxRoundSeconds
         case .warning:
-            return max(settings.roundSeconds - WorkoutConfig.minWarningGapSeconds, 0)
+            return min(
+                max(settings.roundSeconds - WorkoutConfig.minWarningGapSeconds, 0),
+                WorkoutConfig.maxWarningSeconds
+            )
         case .countdown:
             return WorkoutConfig.maxCountdownSeconds
         case .rest:
             return WorkoutConfig.maxBreakSeconds
         }
     }
+
+    /// Round/rest/countdown expose 99:59:59 wheels; warning keeps minute/second wheels.
+    var usesHoursWheels: Bool { self != .warning }
 }
 
 /// Settings card shown while no workout is active. Each control applies
@@ -66,8 +72,6 @@ struct SettingsPanelView: View {
             roundsSetting
             settingsDivider
             restSetting
-            settingsDivider
-            skipRestSetting
             settingsDivider
             warningSetting
             settingsDivider
@@ -252,22 +256,12 @@ struct SettingsPanelView: View {
         }
     }
 
-    private var skipRestSetting: some View {
-        toggleSetting(
-            icon: "forward.fill",
-            title: "Skip rest",
-            subtitle: "Go straight to the next round",
-            isOn: Binding(
-                get: { store.settings.skipRest },
-                set: { store.setSkipRest($0) }
-            ),
-            description: "Skip rest between rounds"
-        )
-    }
-
     private var warningSetting: some View {
         let roundSeconds = store.settings.roundSeconds
-        let maxWarning = max(roundSeconds - WorkoutConfig.minWarningGapSeconds, 0)
+        let maxWarning = min(
+            max(roundSeconds - WorkoutConfig.minWarningGapSeconds, 0),
+            WorkoutConfig.maxWarningSeconds
+        )
         let warningSeconds = store.settings.warningSeconds
         let hint = warningSeconds == 0
             ? "No warning"
@@ -550,6 +544,7 @@ struct TimeEditorSheet: View {
     let onCancel: () -> Void
     let onConfirm: (Int) -> Void
 
+    @State private var hours: Int
     @State private var minutes: Int
     @State private var seconds: Int
 
@@ -564,24 +559,36 @@ struct TimeEditorSheet: View {
         self.onCancel = onCancel
         self.onConfirm = onConfirm
         let initial = field.currentSeconds(settings)
-        _minutes = State(initialValue: initial / 60)
+        let usesHours = field.usesHoursWheels
+        _hours = State(initialValue: initial / 3600)
+        _minutes = State(initialValue: usesHours ? (initial % 3600) / 60 : initial / 60)
         _seconds = State(initialValue: initial % 60)
     }
 
+    private var usesHours: Bool { field.usesHoursWheels }
     private var minSeconds: Int { field.minSeconds }
     private var maxSeconds: Int { field.maxSeconds(settings) }
-    private var maxMinutes: Int { maxSeconds / 60 }
+
+    private var maxMinutes: Int {
+        usesHours ? 59 : max(0, maxSeconds / 60)
+    }
 
     private func maxSecondPart(for minutes: Int) -> Int {
-        minutes >= maxMinutes ? maxSeconds % 60 : 59
+        if usesHours || minutes < maxMinutes {
+            return 59
+        }
+        return max(0, maxSeconds % 60)
     }
 
     private var totalSeconds: Int {
-        minutes * 60 + min(seconds, maxSecondPart(for: minutes))
+        if usesHours {
+            return hours * 3600 + minutes * 60 + seconds
+        }
+        return minutes * 60 + min(seconds, maxSecondPart(for: minutes))
     }
 
     var body: some View {
-        let maxSec = max(maxSecondPart(for: minutes), 0)
+        let maxSec = maxSecondPart(for: minutes)
         VStack(spacing: 14) {
             HStack {
                 Button("CANCEL", action: onCancel)
@@ -602,42 +609,33 @@ struct TimeEditorSheet: View {
             .padding(.horizontal, 20)
             .padding(.top, 18)
 
-            Text("Scroll to set minutes and seconds.")
+            Text(usesHours
+                ? "Scroll to set hours, minutes, and seconds."
+                : "Scroll to set minutes and seconds.")
                 .font(.system(size: 13))
                 .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
 
-            HStack(spacing: 12) {
-                VStack(spacing: 2) {
-                    Picker("Minutes", selection: $minutes) {
-                        ForEach(0...maxMinutes, id: \.self) { value in
-                            Text(String(format: "%02d", value)).tag(value)
-                        }
-                    }
-                    .pickerStyle(.wheel)
-                    .frame(height: 160)
-                    .clipped()
-                    Text("MIN")
-                        .font(.barlowBold(11))
-                        .tracking(1.4)
-                        .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
+            HStack(spacing: 8) {
+                if usesHours {
+                    wheelColumn(
+                        label: "HRS",
+                        accessibilityTitle: "Hours",
+                        selection: $hours,
+                        values: 0...99
+                    )
                 }
-                .frame(maxWidth: .infinity)
-
-                VStack(spacing: 2) {
-                    Picker("Seconds", selection: $seconds) {
-                        ForEach(0...maxSec, id: \.self) { value in
-                            Text(String(format: "%02d", value)).tag(value)
-                        }
-                    }
-                    .pickerStyle(.wheel)
-                    .frame(height: 160)
-                    .clipped()
-                    Text("SEC")
-                        .font(.barlowBold(11))
-                        .tracking(1.4)
-                        .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
-                }
-                .frame(maxWidth: .infinity)
+                wheelColumn(
+                    label: "MIN",
+                    accessibilityTitle: "Minutes",
+                    selection: $minutes,
+                    values: 0...maxMinutes
+                )
+                wheelColumn(
+                    label: "SEC",
+                    accessibilityTitle: "Seconds",
+                    selection: $seconds,
+                    values: 0...maxSec
+                )
             }
             .padding(.horizontal, 20)
 
@@ -649,12 +647,37 @@ struct TimeEditorSheet: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color(argb: theme.colors.background).ignoresSafeArea())
         .onChange(of: minutes) { newMinutes in
-            let newMax = max(maxSecondPart(for: newMinutes), 0)
-            if seconds > newMax {
-                seconds = newMax
+            if !usesHours {
+                let newMax = maxSecondPart(for: newMinutes)
+                if seconds > newMax {
+                    seconds = newMax
+                }
             }
         }
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
+    }
+
+    private func wheelColumn(
+        label: String,
+        accessibilityTitle: String,
+        selection: Binding<Int>,
+        values: ClosedRange<Int>
+    ) -> some View {
+        VStack(spacing: 2) {
+            Picker(accessibilityTitle, selection: selection) {
+                ForEach(values, id: \.self) { value in
+                    Text(String(format: "%02d", value)).tag(value)
+                }
+            }
+            .pickerStyle(.wheel)
+            .frame(height: 160)
+            .clipped()
+            Text(label)
+                .font(.barlowBold(11))
+                .tracking(1.4)
+                .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
+        }
+        .frame(maxWidth: .infinity)
     }
 }
