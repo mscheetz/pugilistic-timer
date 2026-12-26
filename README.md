@@ -101,8 +101,10 @@ These are the places where the specification left room for interpretation:
   recently used configuration (saved, loaded, or hand-edited) is restored on
   the next launch.
 - **Sound and vibration are independent.** Turning sounds off mutes the bell
-  and clapper cues without stopping the workout; turning vibration on adds
-  haptic feedback for those same cues on both platforms.
+  and clapper cues without stopping the workout; turning vibration on adds a
+  matching vibration sequence for those same cues on both platforms, with one
+  pulse per bell or clapper strike at the same cadence as the sound (the
+  warning-backoff clapper therefore vibrates twice).
 - **Full screen is a view mode, not a new timer.** Entering or restoring size
   never affects the clock, audio cues, notification, or wake lock. Pausing keeps
   full screen active (showing Resume). Back, Restore size, ending the workout,
@@ -395,7 +397,7 @@ under `docs/publish-artifacts/`.
 
 ## Testing
 
-73 JVM tests cover the app without needing an emulator:
+74 JVM tests cover the app without needing an emulator:
 
 - `WorkoutTimerTest` (19) — countdown/round/break sequencing, exact cue counts,
   clapper-once semantics, zero countdown/rest, overshoot across boundaries,
@@ -420,8 +422,8 @@ under `docs/publish-artifacts/`.
   restore/auto-exit, finishing a workout on a simulated clock, completion
   notification, settings/sound/vibration flow-through, and saved-config
   persistence through the ViewModel and repository.
-- `TimerControllerTest` (2) — default cue playback and independent sound-off/
-  vibration-on gating.
+- `TimerControllerTest` (3) — default cue playback, independent sound-off/
+  vibration-on gating, and vibration strike counts matching every cue sequence.
 
 Robolectric downloads its Android framework runtime jar on first use, so the
 first test run needs network access (or a warm Gradle/Robolectric cache).
