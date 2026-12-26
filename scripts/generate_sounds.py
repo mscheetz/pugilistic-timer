@@ -104,46 +104,82 @@ def make_bell() -> list[float]:
     return _normalise(samples, peak=0.88)
 
 
-def make_clapper() -> list[float]:
-    """A sharp hard-wood clapper crack for the warning cue.
-
-    Models two flat pieces of hard wood banged together: quick high-partial
-    overtones plus a bright contact-noise snap that cuts through crowd noise.
-    """
-    duration = 0.18
+def _whip_slap(
+    modes: list[tuple[float, float, float, float]],
+    *,
+    duration: float,
+    noise: float,
+    noise_decay: float,
+    noise_highpass: float,
+    attack: float,
+    seed: int,
+    detune: float,
+) -> list[float]:
     frame_count = int(duration * SAMPLE_RATE)
-    # (frequency Hz, amplitude, decay s, phase rad) — bright flat-plate modes
-    modes = [
-        (720.0, 0.34, 0.028, 0.0),   # small wooden body
-        (1280.0, 0.50, 0.020, 0.4),
-        (2140.0, 0.52, 0.014, 0.9),  # sharp hard-wood fundamental crack
-        (3260.0, 0.40, 0.009, 1.4),
-        (4580.0, 0.24, 0.006, 2.0),
-        (5900.0, 0.12, 0.004, 0.3),
-    ]
-    rng = random.Random(2024)
+    rng = random.Random(seed)
     samples: list[float] = []
     previous_noise = 0.0
-
     for i in range(frame_count):
         t = i / SAMPLE_RATE
         value = 0.0
         for frequency, amplitude, decay, phase in modes:
-            value += amplitude * math.sin(2.0 * math.pi * frequency * t + phase) * math.exp(-t / decay)
-
-        # Bright, very short wood-on-wood contact snap.
+            f = frequency * detune
+            value += amplitude * math.sin(2.0 * math.pi * f * t + phase) * math.exp(-t / decay)
         white = rng.uniform(-1.0, 1.0)
-        high_passed = white - 0.92 * previous_noise
+        high = white - noise_highpass * previous_noise
         previous_noise = white
-        value += 0.85 * high_passed * math.exp(-t / 0.0035)
-
+        value += noise * high * math.exp(-t / noise_decay)
         samples.append(value)
+    attack_frames = max(1, int(attack * SAMPLE_RATE))
+    for i in range(min(attack_frames, frame_count)):
+        samples[i] *= i / attack_frames
+    return samples
 
-    attack = max(1, int(0.0004 * SAMPLE_RATE))
-    for i in range(attack):
-        samples[i] *= i / attack
-    _fade(samples, 0.0, 0.012)
-    return _normalise(samples, peak=0.90)
+
+def make_clapper() -> list[float]:
+    """The selected warning cue: whip-crack-04, two sharp hardwood blocks.
+
+    Matches artifacts/whip-crack-samples/whip-crack-04.wav so regeneration
+    keeps the chosen two-strike warning sound.
+    """
+    modes = [
+        (1050.0, 0.34, 0.018, 0.0),
+        (1820.0, 0.48, 0.013, 0.5),
+        (3050.0, 0.56, 0.009, 1.0),
+        (4600.0, 0.44, 0.006, 1.6),
+        (6100.0, 0.22, 0.004, 2.2),
+    ]
+    duration = 0.095
+    first = _whip_slap(
+        modes,
+        duration=duration,
+        noise=1.0,
+        noise_decay=0.0021,
+        noise_highpass=0.95,
+        attack=0.00028,
+        seed=1404,
+        detune=1.0,
+    )
+    second = _whip_slap(
+        modes,
+        duration=duration,
+        noise=0.9,
+        noise_decay=0.0021,
+        noise_highpass=0.95,
+        attack=0.00028,
+        seed=2404,
+        detune=1.03,
+    )
+    frame_count = int(duration * SAMPLE_RATE)
+    mix = [0.0] * frame_count
+    for i, value in enumerate(first[:frame_count]):
+        mix[i] += value
+    offset = max(1, int(0.0009 * SAMPLE_RATE))
+    for i, value in enumerate(second[: max(0, frame_count - offset)]):
+        mix[offset + i] += value * 0.45
+    _fade(mix, 0.0, min(0.015, duration * 0.12))
+    return _normalise(mix, peak=0.9)
+
 def main() -> None:
     bell = make_bell()
     clapper = make_clapper()
