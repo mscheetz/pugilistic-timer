@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.pugilistic.timer.data.AppSettings
 import com.pugilistic.timer.timer.TimerPhase
 import com.pugilistic.timer.timer.TimerSnapshot
+import com.pugilistic.timer.timer.WarningMode
 import com.pugilistic.timer.timer.formatDuration
 import com.pugilistic.timer.timer.formatRemaining
 
@@ -141,6 +142,7 @@ fun TimerHero(
                 ringFraction = ringFraction,
                 accent = accent,
                 description = description,
+                exposeTimeText = isIdle,
                 onClick = if (isIdle) onEditRoundTime else null,
             )
 
@@ -350,6 +352,7 @@ private fun TimerRing(
     ringFraction: Float,
     accent: Color,
     description: String,
+    exposeTimeText: Boolean,
     onClick: (() -> Unit)? = null,
 ) {
     val trackColor = LocalTimerPalette.current.ringTrack
@@ -373,7 +376,7 @@ private fun TimerRing(
         } else {
             Modifier
         }
-        val semanticsModifier = if (onClick != null) {
+        val semanticsModifier = if (onClick != null || exposeTimeText) {
             Modifier.semantics(mergeDescendants = true) {
                 this.contentDescription = description
             }
@@ -604,16 +607,28 @@ private fun idleSummary(settings: AppSettings): String {
 
 private fun roundStatus(state: TimerSnapshot): String {
     val warningMillis = state.config.warningSeconds * 1000L
-    val untilClapper = state.remainingMillis - warningMillis
     val isFinalRound = state.round >= state.totalRounds
-    return when {
-        warningMillis <= 0L -> if (isFinalRound) {
+    if (warningMillis <= 0L) {
+        return if (isFinalRound) {
             "Final round · ends with five bells"
         } else {
             "Round ends at the bell"
         }
+    }
 
-        untilClapper > 0L -> "Clapper in ${formatRemaining(untilClapper)}"
+    if (state.config.warningMode == WarningMode.INTERVAL) {
+        val elapsed = (state.phaseDurationMillis - state.remainingMillis).coerceAtLeast(0L)
+        val untilNextClapper = warningMillis - (elapsed % warningMillis)
+        return if (untilNextClapper >= state.remainingMillis) {
+            if (isFinalRound) "Final seconds · finish strong" else "Final seconds · hold your form"
+        } else {
+            "Warning in ${formatRemaining(untilNextClapper)}"
+        }
+    }
+
+    val untilClapper = state.remainingMillis - warningMillis
+    return when {
+        untilClapper > 0L -> "Warning in ${formatRemaining(untilClapper)}"
         isFinalRound -> "Final seconds · finish strong"
         else -> "Final seconds · hold your form"
     }

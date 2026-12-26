@@ -9,6 +9,7 @@ import com.pugilistic.timer.data.SavedTimerConfig
 import com.pugilistic.timer.data.ThemeMode
 import com.pugilistic.timer.timer.TimerService
 import com.pugilistic.timer.timer.TimerSnapshot
+import com.pugilistic.timer.timer.WarningMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -112,8 +113,13 @@ class MainViewModel(private val container: AppContainer) : ViewModel(), TimerCal
             AppSettings.Defaults.copy(
                 themeMode = current.themeMode,
                 accentColor = current.accentColor,
+                advancedSettingsEnabled = current.advancedSettingsEnabled,
             )
         }
+    }
+
+    override fun selectWarningMode(mode: WarningMode) {
+        updateSettings { it.copy(warningMode = mode) }
     }
 
     override fun selectTheme(mode: ThemeMode) {
@@ -134,6 +140,10 @@ class MainViewModel(private val container: AppContainer) : ViewModel(), TimerCal
 
     override fun setSkipRest(enabled: Boolean) {
         updateSettings { it.copy(skipRest = enabled) }
+    }
+
+    override fun setAdvancedSettingsEnabled(enabled: Boolean) {
+        updateSettings { it.copy(advancedSettingsEnabled = enabled) }
     }
 
     override fun saveCurrentConfig(name: String) {

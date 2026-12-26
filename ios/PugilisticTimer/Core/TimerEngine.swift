@@ -1,5 +1,18 @@
 import Foundation
 
+/// How the warning clapper behaves during a round.
+public enum WarningMode: String, CaseIterable, Codable, Sendable {
+    /// Fire once N seconds before the round ends (the original behavior).
+    case endOfRound = "end_of_round"
+    /// Fire every N seconds from the start of the round.
+    case interval = "interval"
+
+    public static func fromStorage(_ value: String?) -> WarningMode {
+        guard let value, let mode = WarningMode(rawValue: value) else { return .endOfRound }
+        return mode
+    }
+}
+
 /// The phase of a workout.
 public enum TimerPhase: String, Sendable {
     case idle
@@ -15,6 +28,8 @@ public enum TimerPhase: String, Sendable {
 public struct WorkoutConfig: Equatable, Sendable {
     public var roundSeconds: Int
     public var warningSeconds: Int
+    /// Whether the warning fires before the round end or at a repeating interval.
+    public var warningMode: WarningMode
     public var countdownSeconds: Int
     public var rounds: Int
     public var breakSeconds: Int
@@ -26,6 +41,7 @@ public struct WorkoutConfig: Equatable, Sendable {
     public init(
         roundSeconds: Int = WorkoutConfig.defaultRoundSeconds,
         warningSeconds: Int = WorkoutConfig.defaultWarningSeconds,
+        warningMode: WarningMode = .endOfRound,
         countdownSeconds: Int = WorkoutConfig.defaultCountdownSeconds,
         rounds: Int = WorkoutConfig.defaultRounds,
         breakSeconds: Int = WorkoutConfig.defaultBreakSeconds,
@@ -35,6 +51,7 @@ public struct WorkoutConfig: Equatable, Sendable {
     ) {
         self.roundSeconds = roundSeconds
         self.warningSeconds = warningSeconds
+        self.warningMode = warningMode
         self.countdownSeconds = countdownSeconds
         self.rounds = rounds
         self.breakSeconds = breakSeconds
@@ -52,6 +69,7 @@ public struct WorkoutConfig: Equatable, Sendable {
         return WorkoutConfig(
             roundSeconds: safeRound,
             warningSeconds: min(max(warningSeconds, 0), maxWarning),
+            warningMode: warningMode,
             countdownSeconds: min(max(countdownSeconds, 0), WorkoutConfig.maxCountdownSeconds),
             rounds: max(rounds, 1),
             breakSeconds: min(max(breakSeconds, 0), WorkoutConfig.maxBreakSeconds),
@@ -143,6 +161,7 @@ public final class WorkoutTimer {
 
     private var phaseEndsAtMillis: Int64 = 0
     private var warningFired = false
+    private var lastIntervalWarningIndex: Int64 = 0
     private let onCue: (SoundCue) -> Void
 
     public init(
@@ -159,6 +178,7 @@ public final class WorkoutTimer {
         let safe = config.sanitized()
         phaseEndsAtMillis = 0
         warningFired = false
+        lastIntervalWarningIndex = 0
         snapshot = WorkoutTimer.idleSnapshot(safe)
 
         if safe.countdownSeconds > 0 {
@@ -269,6 +289,7 @@ public final class WorkoutTimer {
         let nextConfig = (config ?? snapshot.config).sanitized()
         phaseEndsAtMillis = 0
         warningFired = false
+        lastIntervalWarningIndex = 0
         snapshot = WorkoutTimer.idleSnapshot(nextConfig)
         if shouldSilence { onCue(.silence) }
     }
@@ -287,6 +308,7 @@ public final class WorkoutTimer {
     ) {
         phaseEndsAtMillis = startsAtMillis + durationMillis
         warningFired = false
+        lastIntervalWarningIndex = 0
         snapshot.phase = phase
         snapshot.round = round
         snapshot.remainingMillis = durationMillis
@@ -314,10 +336,21 @@ public final class WorkoutTimer {
     }
 
     private func maybeFireWarning(remainingMillis: Int64) {
-        guard snapshot.phase == .round, !warningFired else { return }
+        guard snapshot.phase == .round else { return }
         let warningMillis = Int64(snapshot.config.warningSeconds) * 1000
-        if warningMillis > 0 && remainingMillis <= warningMillis {
+        guard warningMillis > 0 else { return }
+
+        switch snapshot.config.warningMode {
+        case .endOfRound:
+            guard !warningFired, remainingMillis <= warningMillis else { return }
             warningFired = true
+            onCue(.clapper(strikes: 2))
+
+        case .interval:
+            let elapsedMillis = max(snapshot.phaseDurationMillis - remainingMillis, 0)
+            let intervalIndex = elapsedMillis / warningMillis
+            guard intervalIndex > lastIntervalWarningIndex else { return }
+            lastIntervalWarningIndex = intervalIndex
             onCue(.clapper(strikes: 2))
         }
     }

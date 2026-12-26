@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.pugilistic.timer.data.AccentColors
 import com.pugilistic.timer.data.SavedTimerConfig
+import com.pugilistic.timer.timer.WarningMode
 import com.pugilistic.timer.timer.formatDuration
 
 /** Card that lists saved timer configurations and lets the user save/load/delete them. */
@@ -550,7 +551,13 @@ internal fun configSummary(config: SavedTimerConfig): String {
                 "${formatDuration(config.breakSeconds)} rest"
             },
         )
-        add("${config.warningSeconds}s backoff")
+        add(
+            if (config.warningMode == WarningMode.INTERVAL) {
+                "${config.warningSeconds}s interval"
+            } else {
+                "${config.warningSeconds}s backoff"
+            },
+        )
         add("${formatDuration(config.countdownSeconds)} start")
         add(AccentColors.displayName(config.accentColor))
         if (!config.soundEnabled) add("Sound off")

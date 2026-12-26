@@ -147,11 +147,20 @@ final class TimerStore: ObservableObject {
         updateSettings { $0.skipRest = enabled }
     }
 
+    func selectWarningMode(_ mode: WarningMode) {
+        updateSettings { $0.warningMode = mode }
+    }
+
+    func setAdvancedSettingsEnabled(_ enabled: Bool) {
+        updateSettings { $0.advancedSettingsEnabled = enabled }
+    }
+
     func resetDefaults() {
         updateSettings { current in
             var next = AppSettings.defaults
             next.themeMode = current.themeMode
             next.accentColor = current.accentColor
+            next.advancedSettingsEnabled = current.advancedSettingsEnabled
             return next
         }
     }

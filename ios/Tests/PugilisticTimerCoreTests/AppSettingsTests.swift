@@ -16,6 +16,8 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertTrue(defaults.soundEnabled)
         XCTAssertFalse(defaults.vibrationEnabled)
         XCTAssertFalse(defaults.skipRest)
+        XCTAssertEqual(defaults.warningMode, .endOfRound)
+        XCTAssertFalse(defaults.advancedSettingsEnabled)
     }
 
     func testAccentColorIsForcedOpaqueWhenNormalized() {
@@ -36,15 +38,18 @@ final class AppSettingsTests: XCTestCase {
         let settings = AppSettings(
             roundSeconds: 300,
             warningSeconds: 15,
+            warningMode: .interval,
             countdownSeconds: 20,
             rounds: 8,
-            breakSeconds: 45
+            breakSeconds: 45,
+            advancedSettingsEnabled: true
         )
         XCTAssertEqual(
             settings.toConfig(),
             WorkoutConfig(
                 roundSeconds: 300,
                 warningSeconds: 15,
+                warningMode: .interval,
                 countdownSeconds: 20,
                 rounds: 8,
                 breakSeconds: 45
@@ -95,5 +100,15 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(ThemeMode(rawValue: "dark"), .dark)
         XCTAssertNil(ThemeMode(rawValue: "neon"))
         XCTAssertEqual(ThemeMode.allCases.map(\.rawValue), ["system", "light", "dark"])
+    }
+
+    func testWarningModeStorageKeysRoundTrip() {
+        for mode in WarningMode.allCases {
+            XCTAssertEqual(WarningMode(rawValue: mode.rawValue), mode)
+            XCTAssertEqual(WarningMode.fromStorage(mode.rawValue), mode)
+        }
+        XCTAssertEqual(WarningMode.fromStorage(nil), .endOfRound)
+        XCTAssertEqual(WarningMode.fromStorage("unknown"), .endOfRound)
+        XCTAssertEqual(WarningMode.allCases.map(\.rawValue), ["end_of_round", "interval"])
     }
 }

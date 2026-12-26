@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.pugilistic.timer.timer.TimerPhase
+import com.pugilistic.timer.timer.WarningMode
 import com.pugilistic.timer.timer.TimerService
 import java.time.Duration
 import kotlinx.coroutines.flow.first
@@ -191,7 +192,7 @@ class MainActivityTest {
             composeRule.waitForIdle()
 
             composeRule.onNodeWithText("ROUND 1 OF 1").assertIsDisplayed()
-            composeRule.onNodeWithText("Clapper in 0:10").assertIsDisplayed()
+            composeRule.onNodeWithText("Warning in 0:10").assertIsDisplayed()
             assertTrue(ShadowPowerManager.getLatestWakeLock().isHeld)
 
             // Enter full screen; finishing the workout must drop back to the normal screen.
@@ -486,5 +487,29 @@ class MainActivityTest {
             }
         }
         assertTrue(remaining.isEmpty())
+    }
+
+    @Test
+    fun advancedSettings_intervalWarningFlowsThroughSettingsAndServiceIntent() {
+        composeRule.onNodeWithContentDescription("Advanced settings")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText("Every N seconds")
+            .performScrollTo()
+            .performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(
+            WarningMode.INTERVAL,
+            app.container.timerController.state.value.config.warningMode,
+        )
+
+        composeRule.onNodeWithText("START WORKOUT").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        val intent = shadowOf(app).nextStartedService
+        assertNotNull(intent)
+        assertEquals("interval", intent!!.getStringExtra("warning_mode"))
+        assertEquals(10, intent.getIntExtra("warning_seconds", -1))
     }
 }

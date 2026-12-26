@@ -81,7 +81,7 @@ struct TimerHeroView: View {
                     description: description
                 )
                 Group {
-                    if isIdle {
+                    if isIdle && store.settings.advancedSettingsEnabled {
                         Button(action: onEditRoundTime) { ring }
                             .buttonStyle(.plain)
                             .accessibilityHint(Text("Tap to edit the round time"))

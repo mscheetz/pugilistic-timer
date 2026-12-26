@@ -22,7 +22,7 @@ compliance guidance, see [`../docs/PUBLISHING.md`](../docs/PUBLISHING.md).
 
 The pure timer engine, formatting, accent-colour math, settings, saved
 configurations, and defaults live in `PugilisticTimer/Core` and are shared with
-the app target. Run their 49 tests with Swift 5.9+ (macOS or Linux):
+the app target. Run their 58 tests with Swift 5.9+ (macOS or Linux):
 
 ```bash
 cd ios
@@ -67,7 +67,7 @@ PugilisticTimer/
     ├── Assets.xcassets/          AppIcon, BoxingGlove (header), colors
     ├── Fonts/                    Barlow Condensed (SIL OFL)
     └── Sounds/                   bell.wav, clapper.wav, silence.wav
-Tests/PugilisticTimerCoreTests/   49 XCTest cases for Core
+Tests/PugilisticTimerCoreTests/   58 XCTest cases for Core
 ```
 
 ## Icon files

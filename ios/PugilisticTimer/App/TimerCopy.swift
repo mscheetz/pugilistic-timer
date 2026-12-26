@@ -74,13 +74,21 @@ private func idleSummary(_ settings: AppSettings) -> String {
 
 private func roundStatus(_ state: TimerSnapshot) -> String {
     let warningMillis = Int64(state.config.warningSeconds) * 1000
-    let untilClapper = state.remainingMillis - warningMillis
     let isFinalRound = state.round >= state.totalRounds
     if warningMillis <= 0 {
         return isFinalRound ? "Final round · ends with five bells" : "Round ends at the bell"
     }
+    if state.config.warningMode == .interval {
+        let elapsed = max(state.phaseDurationMillis - state.remainingMillis, 0)
+        let untilNextClapper = warningMillis - (elapsed % warningMillis)
+        if untilNextClapper >= state.remainingMillis {
+            return isFinalRound ? "Final seconds · finish strong" : "Final seconds · hold your form"
+        }
+        return "Warning in \(formatRemaining(millis: untilNextClapper))"
+    }
+    let untilClapper = state.remainingMillis - warningMillis
     if untilClapper > 0 {
-        return "Clapper in \(formatRemaining(millis: untilClapper))"
+        return "Warning in \(formatRemaining(millis: untilClapper))"
     }
     return isFinalRound ? "Final seconds · finish strong" : "Final seconds · hold your form"
 }

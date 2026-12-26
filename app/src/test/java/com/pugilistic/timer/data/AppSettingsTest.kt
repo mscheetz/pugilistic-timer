@@ -1,5 +1,6 @@
 package com.pugilistic.timer.data
 
+import com.pugilistic.timer.timer.WarningMode
 import com.pugilistic.timer.timer.WorkoutConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -19,6 +20,8 @@ class AppSettingsTest {
         assertEquals(ThemeMode.SYSTEM, defaults.themeMode)
         assertEquals(AccentColors.DEFAULT_ARGB, defaults.accentColor)
         assertEquals("Red", AccentColors.displayName(defaults.accentColor))
+        assertEquals(WarningMode.END_OF_ROUND, defaults.warningMode)
+        assertEquals(false, defaults.advancedSettingsEnabled)
     }
 
     @Test
@@ -40,15 +43,18 @@ class AppSettingsTest {
         val settings = AppSettings(
             roundSeconds = 300,
             warningSeconds = 15,
+            warningMode = WarningMode.INTERVAL,
             countdownSeconds = 20,
             rounds = 8,
             breakSeconds = 45,
+            advancedSettingsEnabled = true,
         )
 
         assertEquals(
             WorkoutConfig(
                 roundSeconds = 300,
                 warningSeconds = 15,
+                warningMode = WarningMode.INTERVAL,
                 countdownSeconds = 20,
                 rounds = 8,
                 breakSeconds = 45,

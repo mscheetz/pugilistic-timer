@@ -61,6 +61,9 @@ struct SettingsPanelView: View {
     @EnvironmentObject private var store: TimerStore
     @Environment(\.appTheme) private var theme
 
+    @State private var showRoundsEditor = false
+    @State private var roundsInput = ""
+
     let onEditTime: (TimeEditorField) -> Void
 
     var body: some View {
@@ -80,6 +83,8 @@ struct SettingsPanelView: View {
             soundSetting
             settingsDivider
             vibrationSetting
+            settingsDivider
+            advancedSetting
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
@@ -91,6 +96,30 @@ struct SettingsPanelView: View {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .stroke(Color(argb: theme.colors.outlineVariant).opacity(0.55), lineWidth: 1)
         )
+        .alert("Rounds", isPresented: $showRoundsEditor) {
+            TextField("Rounds", text: $roundsInput)
+                .keyboardType(.numberPad)
+                .onChange(of: roundsInput) { newValue in
+                    let digits = String(newValue.filter { $0.isNumber }.prefix(10))
+                    if digits != newValue {
+                        roundsInput = digits
+                    }
+                }
+            Button("Cancel", role: .cancel) {}
+            Button("SET") {
+                if let target = parsedRoundsInput {
+                    store.adjustRounds(target - store.settings.rounds)
+                }
+            }
+            .disabled(parsedRoundsInput == nil)
+        } message: {
+            Text("Enter any whole number of rounds.")
+        }
+    }
+
+    private var parsedRoundsInput: Int? {
+        guard let value = Int(roundsInput), value >= 1 else { return nil }
+        return min(value, Int(Int32.max))
     }
 
     // MARK: - Header
@@ -135,6 +164,19 @@ struct SettingsPanelView: View {
 
     // MARK: - Settings rows
 
+    private func timeEditAction(_ field: TimeEditorField) -> (() -> Void)? {
+        guard store.settings.advancedSettingsEnabled else { return nil }
+        return { onEditTime(field) }
+    }
+
+    private func roundsEditAction() -> (() -> Void)? {
+        guard store.settings.advancedSettingsEnabled else { return nil }
+        return {
+            roundsInput = String(store.settings.rounds)
+            showRoundsEditor = true
+        }
+    }
+
     private var roundSetting: some View {
         VStack(alignment: .leading, spacing: 12) {
             settingHeader(
@@ -142,7 +184,7 @@ struct SettingsPanelView: View {
                 title: "Round timer",
                 subtitle: "Length of each round",
                 value: formatDuration(seconds: store.settings.roundSeconds),
-                valueAction: { onEditTime(.round) },
+                valueAction: timeEditAction(.round),
                 valueDescription: "Edit round timer"
             )
             ViewThatFits(in: .horizontal) {
@@ -193,15 +235,18 @@ struct SettingsPanelView: View {
     }
 
     private var roundsSetting: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let advanced = store.settings.advancedSettingsEnabled
+        return VStack(alignment: .leading, spacing: 12) {
             settingHeader(
                 icon: "repeat",
                 title: "Rounds",
                 subtitle: "Rounds in the workout",
-                value: "\(store.settings.rounds)"
+                value: "\(store.settings.rounds)",
+                valueAction: roundsEditAction(),
+                valueDescription: "Edit rounds"
             )
             HStack(spacing: 8) {
-                Text("Any number of rounds")
+                Text(advanced ? "Any whole number of rounds" : "Any number of rounds")
                     .font(.system(size: 12))
                     .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
                 Spacer(minLength: 8)
@@ -232,7 +277,7 @@ struct SettingsPanelView: View {
                 title: "Rest between rounds",
                 subtitle: "Recovery time after each round",
                 value: formatDuration(seconds: breakSeconds),
-                valueAction: { onEditTime(.rest) },
+                valueAction: timeEditAction(.rest),
                 valueDescription: "Edit rest between rounds"
             )
             HStack(spacing: 8) {
@@ -263,18 +308,42 @@ struct SettingsPanelView: View {
             WorkoutConfig.maxWarningSeconds
         )
         let warningSeconds = store.settings.warningSeconds
-        let hint = warningSeconds == 0
-            ? "No warning"
-            : "Up to \(formatDuration(seconds: maxWarning))"
+        let advanced = store.settings.advancedSettingsEnabled
+        let intervalMode = store.settings.warningMode == .interval
+        let hint: String
+        if warningSeconds == 0 {
+            hint = "No warning"
+        } else if intervalMode {
+            hint = "Every \(warningSeconds)s during the round"
+        } else {
+            hint = "Up to \(formatDuration(seconds: maxWarning))"
+        }
         return VStack(alignment: .leading, spacing: 12) {
             settingHeader(
                 icon: "bell.fill",
-                title: "Warning backoff",
-                subtitle: "Wooden clapper before the round ends",
+                title: intervalMode ? "Warning interval" : "Warning backoff",
+                subtitle: intervalMode
+                    ? "Double clapper every N seconds"
+                    : "Wooden clapper before the round ends",
                 value: "\(warningSeconds)s",
-                valueAction: { onEditTime(.warning) },
+                valueAction: timeEditAction(.warning),
                 valueDescription: "Edit warning backoff"
             )
+            if advanced {
+                HStack(spacing: 8) {
+                    choiceChip(
+                        label: "End of round",
+                        selected: !intervalMode,
+                        action: { store.selectWarningMode(.endOfRound) }
+                    )
+                    choiceChip(
+                        label: "Every N seconds",
+                        selected: intervalMode,
+                        action: { store.selectWarningMode(.interval) }
+                    )
+                    Spacer(minLength: 0)
+                }
+            }
             HStack(spacing: 8) {
                 Text(hint)
                     .font(.system(size: 12))
@@ -307,7 +376,7 @@ struct SettingsPanelView: View {
                 title: "Start countdown",
                 subtitle: "Lead-in before the first bell",
                 value: formatDuration(seconds: countdownSeconds),
-                valueAction: { onEditTime(.countdown) },
+                valueAction: timeEditAction(.countdown),
                 valueDescription: "Edit start countdown"
             )
             HStack(spacing: 8) {
@@ -354,6 +423,19 @@ struct SettingsPanelView: View {
                 set: { store.setVibrationEnabled($0) }
             ),
             description: "Vibration"
+        )
+    }
+
+    private var advancedSetting: some View {
+        toggleSetting(
+            icon: "slider.horizontal.3",
+            title: "Advanced settings",
+            subtitle: "Granular time pickers and interval backoff",
+            isOn: Binding(
+                get: { store.settings.advancedSettingsEnabled },
+                set: { store.setAdvancedSettingsEnabled($0) }
+            ),
+            description: "Advanced settings"
         )
     }
 
@@ -547,6 +629,7 @@ struct TimeEditorSheet: View {
     @State private var hours: Int
     @State private var minutes: Int
     @State private var seconds: Int
+    @State private var secondsInput: String
 
     init(
         field: TimeEditorField,
@@ -563,6 +646,7 @@ struct TimeEditorSheet: View {
         _hours = State(initialValue: initial / 3600)
         _minutes = State(initialValue: usesHours ? (initial % 3600) / 60 : initial / 60)
         _seconds = State(initialValue: initial % 60)
+        _secondsInput = State(initialValue: String(initial))
     }
 
     private var usesHours: Bool { field.usesHoursWheels }
@@ -615,6 +699,31 @@ struct TimeEditorSheet: View {
                 .font(.system(size: 13))
                 .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
 
+            if field == .round {
+                VStack(alignment: .leading, spacing: 4) {
+                    TextField("Total seconds", text: $secondsInput)
+                        .keyboardType(.numberPad)
+                        .textFieldStyle(.roundedBorder)
+                        .onChange(of: secondsInput) { newValue in
+                            let digits = String(newValue.filter { $0.isNumber }.prefix(6))
+                            if digits != newValue {
+                                secondsInput = digits
+                                return
+                            }
+                            if let total = Int(digits) {
+                                let clamped = min(max(total, minSeconds), maxSeconds)
+                                hours = clamped / 3600
+                                minutes = (clamped % 3600) / 60
+                                seconds = clamped % 60
+                            }
+                        }
+                    Text("Enter any whole number of seconds.")
+                        .font(.system(size: 12))
+                        .foregroundColor(Color(argb: theme.colors.onSurfaceVariant))
+                }
+                .padding(.horizontal, 20)
+            }
+
             HStack(spacing: 8) {
                 if usesHours {
                     wheelColumn(
@@ -652,6 +761,11 @@ struct TimeEditorSheet: View {
                 if seconds > newMax {
                     seconds = newMax
                 }
+            }
+        }
+        .onChange(of: totalSeconds) { newTotal in
+            if field == .round, Int(secondsInput) != newTotal {
+                secondsInput = String(newTotal)
             }
         }
         .presentationDetents([.medium])

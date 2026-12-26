@@ -184,7 +184,9 @@ struct SavedConfigsView: View {
             formatDuration(seconds: config.roundSeconds),
             roundsLabel,
             restLabel,
-            "\(config.warningSeconds)s backoff",
+            config.warningMode == .interval
+                ? "\(config.warningSeconds)s interval"
+                : "\(config.warningSeconds)s backoff",
             "\(formatDuration(seconds: config.countdownSeconds)) start",
             AccentColors.displayName(config.accentColor),
         ]

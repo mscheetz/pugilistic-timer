@@ -19,11 +19,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import com.pugilistic.timer.data.AccentColors
 import com.pugilistic.timer.data.AppSettings
 import com.pugilistic.timer.data.SavedTimerConfig
 import com.pugilistic.timer.data.ThemeMode
 import com.pugilistic.timer.timer.TimerSnapshot
+import com.pugilistic.timer.timer.WarningMode
 import com.pugilistic.timer.timer.WorkoutConfig
 import com.pugilistic.timer.timer.WorkoutTimer
 import org.junit.Assert.assertEquals
@@ -98,6 +100,7 @@ class TimerScreenTest {
                 AppSettings.Defaults.copy(
                     themeMode = it.themeMode,
                     accentColor = it.accentColor,
+                    advancedSettingsEnabled = it.advancedSettingsEnabled,
                 )
             }
         }
@@ -110,6 +113,11 @@ class TimerScreenTest {
         override fun selectAccentColor(argb: Int) {
             calls += "accent:${AccentColors.hex(argb)}"
             update { it.copy(accentColor = argb) }
+        }
+
+        override fun selectWarningMode(mode: WarningMode) {
+            calls += "warningMode:${mode.name}"
+            update { it.copy(warningMode = mode) }
         }
 
         override fun setSoundsEnabled(enabled: Boolean) {
@@ -125,6 +133,11 @@ class TimerScreenTest {
         override fun setSkipRest(enabled: Boolean) {
             calls += "skipRest:$enabled"
             update { it.copy(skipRest = enabled) }
+        }
+
+        override fun setAdvancedSettingsEnabled(enabled: Boolean) {
+            calls += "advanced:$enabled"
+            update { it.copy(advancedSettingsEnabled = enabled) }
         }
 
         override fun saveCurrentConfig(name: String) {
@@ -395,7 +408,7 @@ class TimerScreenTest {
         setScreen(callbacks, stateProvider = { snapshot })
 
         composeRule.onNodeWithText("ROUND 1 OF 5").assertIsDisplayed()
-        composeRule.onNodeWithText("Clapper in 2:50").assertIsDisplayed()
+        composeRule.onNodeWithText("Warning in 2:50").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Round 1 of 5. 3:00 remaining.").assertExists()
         composeRule.onNodeWithText("WORKOUT SETTINGS").assertDoesNotExist()
 
@@ -505,7 +518,7 @@ class TimerScreenTest {
 
         composeRule.onNodeWithText("ROUND 12 OF 30").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Round 12 of 30. 0:15 remaining.").assertExists()
-        composeRule.onNodeWithText("Clapper in 0:10").assertIsDisplayed()
+        composeRule.onNodeWithText("Warning in 0:10").assertIsDisplayed()
     }
 
     @Test
@@ -693,5 +706,60 @@ class TimerScreenTest {
         composeRule.onNodeWithText("PUGILISTIC").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Enter full screen").assertExists()
         assertEquals(listOf("pause", "end"), callbacks.calls)
+    }
+
+    @Test
+    fun advancedSettings_gatesGranularTimePickersAndIntervalBackoff() {
+        val callbacks = FakeCallbacks()
+        setScreen(callbacks)
+
+        // Default mode keeps the +/- steppers and hides granular time editors.
+        composeRule.onNodeWithContentDescription("Edit round timer").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Edit warning backoff").assertDoesNotExist()
+        composeRule.onNodeWithText("End of round").assertDoesNotExist()
+        composeRule.onNodeWithText("Every N seconds").assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription("Advanced settings")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithContentDescription("Edit round timer").assertExists()
+        composeRule.onNodeWithContentDescription("Edit warning backoff").assertExists()
+        composeRule.onNodeWithText("End of round").performScrollTo().assertIsSelected()
+        composeRule.onNodeWithText("Every N seconds").performScrollTo().performClick()
+        composeRule.onNodeWithText("Warning interval").assertExists()
+        composeRule.onNodeWithText("Every 10s during the round").assertExists()
+
+        assertEquals(
+            listOf("advanced:true", "warningMode:INTERVAL"),
+            callbacks.calls,
+        )
+    }
+
+    @Test
+    fun advancedSettings_roundsAcceptWholeNumberEntry() {
+        val callbacks = FakeCallbacks(AppSettings(advancedSettingsEnabled = true))
+        setScreen(callbacks)
+
+        composeRule.onNodeWithContentDescription("Edit rounds")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithContentDescription("Rounds input")
+            .performTextReplacement("25")
+        composeRule.onNodeWithText("SET").performClick()
+        assertEquals(25, callbacks.settings.rounds)
+    }
+
+    @Test
+    fun advancedSettings_roundSecondsAcceptWholeNumberEntry() {
+        val callbacks = FakeCallbacks(AppSettings(advancedSettingsEnabled = true))
+        setScreen(callbacks)
+
+        composeRule.onNodeWithContentDescription("Edit round timer")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithContentDescription("Total seconds input")
+            .performTextReplacement("45")
+        composeRule.onNodeWithText("SET").performClick()
+        assertEquals(45, callbacks.settings.roundSeconds)
     }
 }

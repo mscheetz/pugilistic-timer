@@ -7,6 +7,7 @@ final class SavedTimerConfigTests: XCTestCase {
         let settings = AppSettings(
             roundSeconds: 300,
             warningSeconds: 15,
+            warningMode: .interval,
             countdownSeconds: 20,
             rounds: 8,
             breakSeconds: 45,
@@ -20,6 +21,7 @@ final class SavedTimerConfigTests: XCTestCase {
         XCTAssertEqual(config.name, "Sparring")
         XCTAssertEqual(config.roundSeconds, 300)
         XCTAssertEqual(config.warningSeconds, 15)
+        XCTAssertEqual(config.warningMode, .interval)
         XCTAssertEqual(config.countdownSeconds, 20)
         XCTAssertEqual(config.rounds, 8)
         XCTAssertEqual(config.breakSeconds, 45)
@@ -34,6 +36,7 @@ final class SavedTimerConfigTests: XCTestCase {
             name: "Conditioning",
             roundSeconds: 60,
             warningSeconds: 5,
+            warningMode: .interval,
             countdownSeconds: 0,
             rounds: 12,
             breakSeconds: 15,
@@ -57,6 +60,7 @@ final class SavedTimerConfigTests: XCTestCase {
 
         XCTAssertEqual(applied.roundSeconds, 60)
         XCTAssertEqual(applied.warningSeconds, 5)
+        XCTAssertEqual(applied.warningMode, .interval)
         XCTAssertEqual(applied.countdownSeconds, 0)
         XCTAssertEqual(applied.rounds, 12)
         XCTAssertEqual(applied.breakSeconds, 15)

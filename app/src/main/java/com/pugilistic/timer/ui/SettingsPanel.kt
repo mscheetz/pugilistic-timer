@@ -26,7 +26,11 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +39,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pugilistic.timer.data.AppSettings
+import com.pugilistic.timer.timer.WarningMode
 import com.pugilistic.timer.timer.WorkoutConfig
 import com.pugilistic.timer.timer.formatDuration
 
@@ -130,6 +139,15 @@ fun SettingsPanel(
                 checked = settings.vibrationEnabled,
                 toggleDescription = "Vibration",
                 onCheckedChange = callbacks::setVibrationEnabled,
+            )
+            SettingsDivider()
+            ToggleSetting(
+                icon = Icons.Rounded.Tune,
+                title = "Advanced settings",
+                subtitle = "Granular time pickers and interval backoff",
+                checked = settings.advancedSettingsEnabled,
+                toggleDescription = "Advanced settings",
+                onCheckedChange = callbacks::setAdvancedSettingsEnabled,
             )
         }
     }
@@ -277,7 +295,11 @@ private fun RoundSetting(
         title = "Round timer",
         subtitle = "Length of each round",
         value = formatDuration(settings.roundSeconds),
-        onValueClick = { onEditTime(TimeField.ROUND) },
+        onValueClick = if (settings.advancedSettingsEnabled) {
+            { onEditTime(TimeField.ROUND) }
+        } else {
+            null
+        },
         valueDescription = "Edit round timer",
     )
     // FlowRow lets the steppers drop onto a second line on narrow screens or
@@ -317,11 +339,18 @@ private fun RoundSetting(
 
 @Composable
 private fun RoundsSetting(settings: AppSettings, callbacks: TimerCallbacks) {
+    var editingRounds by remember { mutableStateOf(false) }
     SettingHeader(
         icon = Icons.Rounded.Repeat,
         title = "Rounds",
         subtitle = "Rounds in the workout",
         value = settings.rounds.toString(),
+        onValueClick = if (settings.advancedSettingsEnabled) {
+            { editingRounds = true }
+        } else {
+            null
+        },
+        valueDescription = "Edit rounds",
     )
     Row(
         modifier = Modifier
@@ -330,7 +359,11 @@ private fun RoundsSetting(settings: AppSettings, callbacks: TimerCallbacks) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "Any number of rounds",
+            text = if (settings.advancedSettingsEnabled) {
+                "Any whole number of rounds"
+            } else {
+                "Any number of rounds"
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
@@ -349,6 +382,96 @@ private fun RoundsSetting(settings: AppSettings, callbacks: TimerCallbacks) {
             onClick = { callbacks.adjustRounds(1) },
         )
     }
+    if (editingRounds) {
+        RoundsEditorDialog(
+            currentRounds = settings.rounds,
+            onDismiss = { editingRounds = false },
+            onConfirm = { rounds ->
+                callbacks.adjustRounds(rounds - settings.rounds)
+                editingRounds = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun RoundsEditorDialog(
+    currentRounds: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
+    var input by remember(currentRounds) { mutableStateOf(currentRounds.toString()) }
+    val parsedRounds = input.toLongOrNull()
+        ?.takeIf { it >= 1L }
+        ?.coerceAtMost(Int.MAX_VALUE.toLong())
+        ?.toInt()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Rounds",
+                style = MaterialTheme.typography.headlineSmall,
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "Enter any whole number of rounds.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "Rounds",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                WholeNumberInputField(
+                    value = input,
+                    onValueChange = { value ->
+                        input = value.filter(Char::isDigit).take(10)
+                    },
+                    placeholder = currentRounds.toString(),
+                    description = "Rounds input",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { parsedRounds?.let(onConfirm) },
+                enabled = parsedRounds != null,
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+            ) {
+                Text(
+                    text = "SET",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                    ),
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = "CANCEL",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                    ),
+                )
+            }
+        },
+    )
 }
 
 @Composable
@@ -362,7 +485,11 @@ private fun RestSetting(
         title = "Rest between rounds",
         subtitle = "Recovery time after each round",
         value = formatDuration(settings.breakSeconds),
-        onValueClick = { onEditTime(TimeField.REST) },
+        onValueClick = if (settings.advancedSettingsEnabled) {
+            { onEditTime(TimeField.REST) }
+        } else {
+            null
+        },
         valueDescription = "Edit rest between rounds",
     )
     Row(
@@ -397,35 +524,67 @@ private fun RestSetting(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WarningSetting(
     settings: AppSettings,
     callbacks: TimerCallbacks,
     onEditTime: (TimeField) -> Unit,
 ) {
+    val advanced = settings.advancedSettingsEnabled
+    val intervalMode = settings.warningMode == WarningMode.INTERVAL
     val maxWarning = (settings.roundSeconds - WorkoutConfig.MIN_WARNING_GAP_SECONDS)
         .coerceAtLeast(0)
         .coerceAtMost(WorkoutConfig.MAX_WARNING_SECONDS)
+    val hint = when {
+        settings.warningSeconds == 0 -> "No warning"
+        intervalMode -> "Every ${settings.warningSeconds}s during the round"
+        else -> "Up to ${formatDuration(maxWarning)}"
+    }
     SettingHeader(
         icon = Icons.Rounded.NotificationsActive,
-        title = "Warning backoff",
-        subtitle = "Wooden clapper before the round ends",
+        title = if (intervalMode) "Warning interval" else "Warning backoff",
+        subtitle = if (intervalMode) {
+            "Double clapper every N seconds"
+        } else {
+            "Wooden clapper before the round ends"
+        },
         value = if (settings.warningSeconds == 0) "0s" else "${settings.warningSeconds}s",
-        onValueClick = { onEditTime(TimeField.WARNING) },
+        onValueClick = if (advanced) {
+            { onEditTime(TimeField.WARNING) }
+        } else {
+            null
+        },
         valueDescription = "Edit warning backoff",
     )
+    if (advanced) {
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ChoiceChip(
+                label = "End of round",
+                selected = settings.warningMode == WarningMode.END_OF_ROUND,
+                onClick = { callbacks.selectWarningMode(WarningMode.END_OF_ROUND) },
+            )
+            ChoiceChip(
+                label = "Every N seconds",
+                selected = intervalMode,
+                onClick = { callbacks.selectWarningMode(WarningMode.INTERVAL) },
+            )
+        }
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp),
+            .padding(top = if (advanced) 10.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = if (settings.warningSeconds == 0) {
-                "No warning"
-            } else {
-                "Up to ${formatDuration(maxWarning)}"
-            },
+            text = hint,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
@@ -457,7 +616,11 @@ private fun CountdownSetting(
         title = "Start countdown",
         subtitle = "Lead-in before the first bell",
         value = formatDuration(settings.countdownSeconds),
-        onValueClick = { onEditTime(TimeField.COUNTDOWN) },
+        onValueClick = if (settings.advancedSettingsEnabled) {
+            { onEditTime(TimeField.COUNTDOWN) }
+        } else {
+            null
+        },
         valueDescription = "Edit start countdown",
     )
     Row(
