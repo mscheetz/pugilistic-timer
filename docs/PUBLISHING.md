@@ -125,8 +125,9 @@ Suggested copy:
 - **Full description (starter):**
 
   > Pugilistic Timer is a focused round timer for boxing and combat-sport
-  > training. Set your round length, warning clapper, start countdown, number
-  > of rounds, and rest between rounds. A single bell starts each round, two
+  > training, and works just as well for HIIT, Tabata, circuit, and other
+  > interval training. Set your round length, warning clapper, start countdown,
+  > number of rounds, and rest between rounds. A single bell starts each round, two
   > wooden clapper strikes warn you before the bell, three bells end a round,
   > and five bells finish your last round.
   >
@@ -143,6 +144,8 @@ Suggested copy:
   > No ads, no accounts, no tracking, and no internet permission.
 
 - **Category:** Health & Fitness (Google Play) / Sports & Health (F-Droid)
+- **Tags:** boxing, round timer, interval timer, HIIT, Tabata, circuit training,
+  workout timer, gym, combat sports, fitness, offline
 - **Contact email:** `<your-support-email>`
 - **Privacy policy URL:** host a short page stating that the app collects no
   personal data, has no network permission, stores workout preferences only on
@@ -222,7 +225,7 @@ Work through the **Dashboard** tasks:
   audio cues running while the screen is off. No photo, media, location, or
   internet permissions are requested.
 - **App bundle explorer / warnings:** review any pre-launch warnings. The
-  project targets SDK 35; keep `compileSdk`/`targetSdk` current with Play's
+  project targets SDK 36; keep `compileSdk`/`targetSdk` current with Play's
   yearly requirements.
 
 ### Test and roll out
@@ -349,7 +352,7 @@ TestFlight.
   1, adding: “On iPhone, cues keep playing while the phone is locked and your
   music continues in the background.”
 - **Keywords (up to 100 characters):** e.g.
-  `boxing,timer,round,interval,training,workout,bell,clapper,gym,fitness,sparring`.
+  `boxing,timer,round,interval,hiit,tabata,circuit,training,workout,bell,clapper,gym,fitness,sparring`.
 - **Support URL / Marketing URL:** your site or the public repository; a
   support URL is required.
 - **Privacy Policy URL:** required; use the no-data-collection policy described
@@ -496,9 +499,10 @@ AuthorWebSite: <https://github.com/you/pugilistic-timer>
 SourceCode: <https://github.com/you/pugilistic-timer>
 IssueTracker: <https://github.com/you/pugilistic-timer/issues>
 
-Summary: Boxing round timer with background audio and full-screen mode
+Summary: Boxing and interval training round timer with background audio
 Description: |
   Pugilistic Timer is a focused round timer for boxing and combat-sport
+  training, and works just as well for HIIT, Tabata, circuit, and other interval
   training. Configure round length, warning backoff, start countdown, rounds,
   and rest between rounds. Bells and a wooden clapper signal each phase while
   your music keeps playing.

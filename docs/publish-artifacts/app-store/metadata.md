@@ -9,6 +9,8 @@ here is for the App Store Connect record.
 - **App name:** `Pugilistic Timer` (17 / 30 characters)
 - **Bundle ID:** `com.pugilistic.timer`
 - **Primary category:** Health & Fitness (secondary: Sports, optional)
+- **Tags:** boxing, round timer, interval timer, HIIT, Tabata, circuit training,
+  workout timer, gym, combat sports, fitness, offline
 - **Price:** Free
 - **Age rating:** 4+ (sports/utility timer, no objectionable content)
 - **Copyright:** `2026 Scheetz`
@@ -28,15 +30,15 @@ Boxing round timer & bells
 ## Promotional text (optional, up to 170 characters)
 
 ```text
-A focused boxing round timer with interval warnings, saved setups, background audio, full-screen mode, and custom accent colors. No ads or tracking.
+A focused boxing and interval round timer with interval warnings, saved setups, background audio, full-screen mode, and custom accent colors. No ads or tracking.
 ```
 
-(149 characters.)
+(161 characters.)
 
-## Description (1681 / 4,000 characters)
+## Description (1757 / 4,000 characters)
 
 ```text
-Pugilistic Timer is a focused round timer for boxing and combat-sport training. Set your round length, warning clapper, start countdown, number of rounds, and rest between rounds. A single bell starts each round, two wooden clapper strikes warn you before the bell, three bells end a round, and five bells finish your last round.
+Pugilistic Timer is a focused round timer for boxing and combat-sport training, and works just as well for HIIT, Tabata, circuit, and other interval training. Set your round length, warning clapper, start countdown, number of rounds, and rest between rounds. A single bell starts each round, two wooden clapper strikes warn you before the bell, three bells end a round, and five bells finish your last round.
 
 Advanced settings unlock granular time pickers, direct whole-number entry for the round timer and rounds count, and an interval warning mode that sounds the double clapper every N seconds during each round. Save named configurations for jump rope, heavy bag, or grappling sessions and load them with a tap.
 
@@ -57,10 +59,10 @@ Features:
 • No ads, no accounts, no tracking, and no network access
 ```
 
-## Keywords (78 / 100 characters)
+## Keywords (98 / 100 characters)
 
 ```text
-boxing,timer,round,interval,training,workout,bell,clapper,gym,fitness,sparring
+boxing,timer,round,interval,hiit,tabata,circuit,training,workout,bell,clapper,gym,fitness,sparring
 ```
 
 ## App icon

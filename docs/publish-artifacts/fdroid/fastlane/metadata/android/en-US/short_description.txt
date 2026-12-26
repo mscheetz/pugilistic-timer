@@ -1,1 +1,1 @@
-Boxing round timer with interval warnings and full-screen mode
+Boxing and interval training round timer with bells and full-screen mode
