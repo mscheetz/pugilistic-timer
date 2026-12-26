@@ -121,7 +121,7 @@ information; Google Play and the App Store additionally require graphics.
 Suggested copy:
 
 - **App name:** Pugilistic Timer
-- **Short description (≤ 80 chars):** `Boxing round timer with bells, clapper, background audio and full screen.`
+- **Short description (≤ 80 chars):** `Boxing round timer with bells, interval warnings, saved setups and full screen.`
 - **Full description (starter):**
 
   > Pugilistic Timer is a focused round timer for boxing and combat-sport
@@ -129,6 +129,11 @@ Suggested copy:
   > of rounds, and rest between rounds. A single bell starts each round, two
   > wooden clapper strikes warn you before the bell, three bells end a round,
   > and five bells finish your last round.
+  >
+  > Advanced settings unlock granular time pickers, direct whole-number entry
+  > for the round timer and rounds count, and an interval warning mode that
+  > sounds the double clapper every N seconds during each round. Save named
+  > configurations and load them with a tap.
   >
   > Pause or resume from the app or the notification, keep your music playing
   > while the timer runs in the background, switch to a distraction-free full
@@ -356,7 +361,7 @@ TestFlight.
   Screenshot** or **Cmd+S** in the simulator: idle screen, active round, paused,
   full-screen timer (red), full-screen with a custom accent, the accent picker,
   and saved configurations for Jump Roping, Heavy Bag, and Grappling in light
-  and dark themes. 3–6 per size is plenty. iPad screenshots are
+  and dark themes. 3–7 per size is plenty. iPad screenshots are
   not required because the target is iPhone only (`TARGETED_DEVICE_FAMILY = 1`).
 - **App icon:** the asset catalog already contains `AppIcon` (1024 × 1024 PNG);
   Xcode embeds it in the build.
