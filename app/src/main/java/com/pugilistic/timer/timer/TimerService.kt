@@ -389,6 +389,7 @@ class TimerService : Service() {
         return WorkoutConfig(
             roundSeconds = getIntExtra(EXTRA_ROUND_SECONDS, WorkoutConfig.DEFAULT_ROUND_SECONDS),
             warningSeconds = getIntExtra(EXTRA_WARNING_SECONDS, WorkoutConfig.DEFAULT_WARNING_SECONDS),
+            warningMode = WarningMode.fromStorage(getStringExtra(EXTRA_WARNING_MODE)),
             countdownSeconds = getIntExtra(EXTRA_COUNTDOWN_SECONDS, WorkoutConfig.DEFAULT_COUNTDOWN_SECONDS),
             rounds = getIntExtra(EXTRA_ROUNDS, WorkoutConfig.DEFAULT_ROUNDS),
             breakSeconds = getIntExtra(EXTRA_BREAK_SECONDS, WorkoutConfig.DEFAULT_BREAK_SECONDS),
@@ -406,6 +407,7 @@ class TimerService : Service() {
 
         private const val EXTRA_ROUND_SECONDS = "round_seconds"
         private const val EXTRA_WARNING_SECONDS = "warning_seconds"
+        private const val EXTRA_WARNING_MODE = "warning_mode"
         private const val EXTRA_COUNTDOWN_SECONDS = "countdown_seconds"
         private const val EXTRA_ROUNDS = "rounds"
         private const val EXTRA_BREAK_SECONDS = "break_seconds"
@@ -433,6 +435,7 @@ class TimerService : Service() {
                 action = ACTION_START
                 putExtra(EXTRA_ROUND_SECONDS, safe.roundSeconds)
                 putExtra(EXTRA_WARNING_SECONDS, safe.warningSeconds)
+                putExtra(EXTRA_WARNING_MODE, safe.warningMode.storageKey)
                 putExtra(EXTRA_COUNTDOWN_SECONDS, safe.countdownSeconds)
                 putExtra(EXTRA_ROUNDS, safe.rounds)
                 putExtra(EXTRA_BREAK_SECONDS, safe.breakSeconds)

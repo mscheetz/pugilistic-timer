@@ -80,6 +80,8 @@ struct SettingsPanelView: View {
             soundSetting
             settingsDivider
             vibrationSetting
+            settingsDivider
+            advancedSetting
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
@@ -135,6 +137,11 @@ struct SettingsPanelView: View {
 
     // MARK: - Settings rows
 
+    private func timeEditAction(_ field: TimeEditorField) -> (() -> Void)? {
+        guard store.settings.advancedSettingsEnabled else { return nil }
+        return { onEditTime(field) }
+    }
+
     private var roundSetting: some View {
         VStack(alignment: .leading, spacing: 12) {
             settingHeader(
@@ -142,7 +149,7 @@ struct SettingsPanelView: View {
                 title: "Round timer",
                 subtitle: "Length of each round",
                 value: formatDuration(seconds: store.settings.roundSeconds),
-                valueAction: { onEditTime(.round) },
+                valueAction: timeEditAction(.round),
                 valueDescription: "Edit round timer"
             )
             ViewThatFits(in: .horizontal) {
@@ -232,7 +239,7 @@ struct SettingsPanelView: View {
                 title: "Rest between rounds",
                 subtitle: "Recovery time after each round",
                 value: formatDuration(seconds: breakSeconds),
-                valueAction: { onEditTime(.rest) },
+                valueAction: timeEditAction(.rest),
                 valueDescription: "Edit rest between rounds"
             )
             HStack(spacing: 8) {
@@ -263,18 +270,42 @@ struct SettingsPanelView: View {
             WorkoutConfig.maxWarningSeconds
         )
         let warningSeconds = store.settings.warningSeconds
-        let hint = warningSeconds == 0
-            ? "No warning"
-            : "Up to \(formatDuration(seconds: maxWarning))"
+        let advanced = store.settings.advancedSettingsEnabled
+        let intervalMode = store.settings.warningMode == .interval
+        let hint: String
+        if warningSeconds == 0 {
+            hint = "No warning"
+        } else if intervalMode {
+            hint = "Every \(warningSeconds)s during the round"
+        } else {
+            hint = "Up to \(formatDuration(seconds: maxWarning))"
+        }
         return VStack(alignment: .leading, spacing: 12) {
             settingHeader(
                 icon: "bell.fill",
-                title: "Warning backoff",
-                subtitle: "Wooden clapper before the round ends",
+                title: intervalMode ? "Warning interval" : "Warning backoff",
+                subtitle: intervalMode
+                    ? "Double clapper every N seconds"
+                    : "Wooden clapper before the round ends",
                 value: "\(warningSeconds)s",
-                valueAction: { onEditTime(.warning) },
+                valueAction: timeEditAction(.warning),
                 valueDescription: "Edit warning backoff"
             )
+            if advanced {
+                HStack(spacing: 8) {
+                    choiceChip(
+                        label: "End of round",
+                        selected: !intervalMode,
+                        action: { store.selectWarningMode(.endOfRound) }
+                    )
+                    choiceChip(
+                        label: "Every N seconds",
+                        selected: intervalMode,
+                        action: { store.selectWarningMode(.interval) }
+                    )
+                    Spacer(minLength: 0)
+                }
+            }
             HStack(spacing: 8) {
                 Text(hint)
                     .font(.system(size: 12))
@@ -307,7 +338,7 @@ struct SettingsPanelView: View {
                 title: "Start countdown",
                 subtitle: "Lead-in before the first bell",
                 value: formatDuration(seconds: countdownSeconds),
-                valueAction: { onEditTime(.countdown) },
+                valueAction: timeEditAction(.countdown),
                 valueDescription: "Edit start countdown"
             )
             HStack(spacing: 8) {
@@ -354,6 +385,19 @@ struct SettingsPanelView: View {
                 set: { store.setVibrationEnabled($0) }
             ),
             description: "Vibration"
+        )
+    }
+
+    private var advancedSetting: some View {
+        toggleSetting(
+            icon: "slider.horizontal.3",
+            title: "Advanced settings",
+            subtitle: "Granular time pickers and interval backoff",
+            isOn: Binding(
+                get: { store.settings.advancedSettingsEnabled },
+                set: { store.setAdvancedSettingsEnabled($0) }
+            ),
+            description: "Advanced settings"
         )
     }
 

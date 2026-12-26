@@ -1,5 +1,6 @@
 package com.pugilistic.timer.data
 
+import com.pugilistic.timer.timer.WarningMode
 import java.util.UUID
 
 /**
@@ -13,6 +14,7 @@ data class SavedTimerConfig(
     val name: String,
     val roundSeconds: Int,
     val warningSeconds: Int,
+    val warningMode: WarningMode = WarningMode.END_OF_ROUND,
     val countdownSeconds: Int,
     val rounds: Int,
     val breakSeconds: Int,
@@ -25,6 +27,7 @@ data class SavedTimerConfig(
         val clean = AppSettings(
             roundSeconds = roundSeconds,
             warningSeconds = warningSeconds,
+            warningMode = warningMode,
             countdownSeconds = countdownSeconds,
             rounds = rounds,
             breakSeconds = breakSeconds,
@@ -37,6 +40,7 @@ data class SavedTimerConfig(
             name = name.trim(),
             roundSeconds = clean.roundSeconds,
             warningSeconds = clean.warningSeconds,
+            warningMode = clean.warningMode,
             countdownSeconds = clean.countdownSeconds,
             rounds = clean.rounds,
             breakSeconds = clean.breakSeconds,
@@ -52,6 +56,7 @@ data class SavedTimerConfig(
     fun applyTo(current: AppSettings): AppSettings = AppSettings(
         roundSeconds = roundSeconds,
         warningSeconds = warningSeconds,
+        warningMode = warningMode,
         countdownSeconds = countdownSeconds,
         rounds = rounds,
         breakSeconds = breakSeconds,
@@ -60,6 +65,7 @@ data class SavedTimerConfig(
         soundEnabled = soundEnabled,
         vibrationEnabled = vibrationEnabled,
         skipRest = skipRest,
+        advancedSettingsEnabled = current.advancedSettingsEnabled,
     ).normalized()
 
     companion object {
@@ -72,6 +78,7 @@ data class SavedTimerConfig(
             name = name.trim(),
             roundSeconds = settings.roundSeconds,
             warningSeconds = settings.warningSeconds,
+            warningMode = settings.warningMode,
             countdownSeconds = settings.countdownSeconds,
             rounds = settings.rounds,
             breakSeconds = settings.breakSeconds,

@@ -260,7 +260,11 @@ fun TimerScreen(
                         onRequestStart = requestStart,
                         onRequestEnd = { showEndDialog = true },
                         onEnterFullscreen = { fullscreenRequested = true },
-                        onEditRoundTime = { editingTimeField = TimeField.ROUND },
+                        onEditRoundTime = if (settings.advancedSettingsEnabled) {
+                            { editingTimeField = TimeField.ROUND }
+                        } else {
+                            null
+                        },
                     )
 
                     if (state.phase == TimerPhase.IDLE) {

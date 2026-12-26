@@ -20,6 +20,7 @@ public enum ThemeMode: String, CaseIterable, Identifiable, Sendable {
 public struct AppSettings: Equatable, Sendable {
     public var roundSeconds: Int
     public var warningSeconds: Int
+    public var warningMode: WarningMode
     public var countdownSeconds: Int
     public var rounds: Int
     public var breakSeconds: Int
@@ -32,10 +33,13 @@ public struct AppSettings: Equatable, Sendable {
     public var vibrationEnabled: Bool
     /// Skip rest between rounds entirely; off by default.
     public var skipRest: Bool
+    /// Reveals granular time pickers and interval-backoff controls.
+    public var advancedSettingsEnabled: Bool
 
     public init(
         roundSeconds: Int = AppSettings.defaults.roundSeconds,
         warningSeconds: Int = AppSettings.defaults.warningSeconds,
+        warningMode: WarningMode = AppSettings.defaults.warningMode,
         countdownSeconds: Int = AppSettings.defaults.countdownSeconds,
         rounds: Int = AppSettings.defaults.rounds,
         breakSeconds: Int = AppSettings.defaults.breakSeconds,
@@ -43,10 +47,12 @@ public struct AppSettings: Equatable, Sendable {
         accentColor: ARGB = AppSettings.defaults.accentColor,
         soundEnabled: Bool = AppSettings.defaults.soundEnabled,
         vibrationEnabled: Bool = AppSettings.defaults.vibrationEnabled,
-        skipRest: Bool = AppSettings.defaults.skipRest
+        skipRest: Bool = AppSettings.defaults.skipRest,
+        advancedSettingsEnabled: Bool = AppSettings.defaults.advancedSettingsEnabled
     ) {
         self.roundSeconds = roundSeconds
         self.warningSeconds = warningSeconds
+        self.warningMode = warningMode
         self.countdownSeconds = countdownSeconds
         self.rounds = rounds
         self.breakSeconds = breakSeconds
@@ -55,11 +61,13 @@ public struct AppSettings: Equatable, Sendable {
         self.soundEnabled = soundEnabled
         self.vibrationEnabled = vibrationEnabled
         self.skipRest = skipRest
+        self.advancedSettingsEnabled = advancedSettingsEnabled
     }
 
     public static let defaults = AppSettings(
         roundSeconds: WorkoutConfig.defaultRoundSeconds,
         warningSeconds: WorkoutConfig.defaultWarningSeconds,
+        warningMode: .endOfRound,
         countdownSeconds: WorkoutConfig.defaultCountdownSeconds,
         rounds: WorkoutConfig.defaultRounds,
         breakSeconds: WorkoutConfig.defaultBreakSeconds,
@@ -67,7 +75,8 @@ public struct AppSettings: Equatable, Sendable {
         accentColor: AccentColors.defaultARGB,
         soundEnabled: true,
         vibrationEnabled: false,
-        skipRest: false
+        skipRest: false,
+        advancedSettingsEnabled: false
     )
 
     public static let roundPresets: [Int] = [180, 300]
@@ -80,6 +89,7 @@ public struct AppSettings: Equatable, Sendable {
         WorkoutConfig(
             roundSeconds: roundSeconds,
             warningSeconds: warningSeconds,
+            warningMode: warningMode,
             countdownSeconds: countdownSeconds,
             rounds: rounds,
             breakSeconds: breakSeconds,
@@ -95,6 +105,7 @@ public struct AppSettings: Equatable, Sendable {
         return AppSettings(
             roundSeconds: config.roundSeconds,
             warningSeconds: config.warningSeconds,
+            warningMode: config.warningMode,
             countdownSeconds: config.countdownSeconds,
             rounds: config.rounds,
             breakSeconds: config.breakSeconds,
@@ -102,7 +113,8 @@ public struct AppSettings: Equatable, Sendable {
             accentColor: AccentColors.normalize(accentColor),
             soundEnabled: config.soundEnabled,
             vibrationEnabled: config.vibrationEnabled,
-            skipRest: false
+            skipRest: false,
+            advancedSettingsEnabled: advancedSettingsEnabled
         )
     }
 }

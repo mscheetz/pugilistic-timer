@@ -1,5 +1,6 @@
 package com.pugilistic.timer.data
 
+import com.pugilistic.timer.timer.WarningMode
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -16,6 +17,7 @@ internal object SavedConfigCodec {
                     put(KEY_NAME, config.name)
                     put(KEY_ROUND_SECONDS, config.roundSeconds)
                     put(KEY_WARNING_SECONDS, config.warningSeconds)
+                    put(KEY_WARNING_MODE, config.warningMode.storageKey)
                     put(KEY_COUNTDOWN_SECONDS, config.countdownSeconds)
                     put(KEY_ROUNDS, config.rounds)
                     put(KEY_BREAK_SECONDS, config.breakSeconds)
@@ -45,6 +47,9 @@ internal object SavedConfigCodec {
                             name = name,
                             roundSeconds = item.optInt(KEY_ROUND_SECONDS, defaults.roundSeconds),
                             warningSeconds = item.optInt(KEY_WARNING_SECONDS, defaults.warningSeconds),
+                            warningMode = WarningMode.fromStorage(
+                                item.optString(KEY_WARNING_MODE, defaults.warningMode.storageKey),
+                            ),
                             countdownSeconds = item.optInt(
                                 KEY_COUNTDOWN_SECONDS,
                                 defaults.countdownSeconds,
@@ -77,6 +82,7 @@ internal object SavedConfigCodec {
     private const val KEY_NAME = "name"
     private const val KEY_ROUND_SECONDS = "roundSeconds"
     private const val KEY_WARNING_SECONDS = "warningSeconds"
+    private const val KEY_WARNING_MODE = "warningMode"
     private const val KEY_COUNTDOWN_SECONDS = "countdownSeconds"
     private const val KEY_ROUNDS = "rounds"
     private const val KEY_BREAK_SECONDS = "breakSeconds"

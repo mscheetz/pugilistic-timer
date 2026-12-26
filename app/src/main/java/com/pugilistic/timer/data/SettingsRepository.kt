@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.pugilistic.timer.timer.WarningMode
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -49,6 +50,7 @@ class SettingsRepository(context: Context) {
         dataStore.edit { preferences ->
             preferences[Keys.ROUND_SECONDS] = clean.roundSeconds
             preferences[Keys.WARNING_SECONDS] = clean.warningSeconds
+            preferences[Keys.WARNING_MODE] = clean.warningMode.storageKey
             preferences[Keys.COUNTDOWN_SECONDS] = clean.countdownSeconds
             preferences[Keys.ROUNDS] = clean.rounds
             preferences[Keys.BREAK_SECONDS] = clean.breakSeconds
@@ -57,6 +59,7 @@ class SettingsRepository(context: Context) {
             preferences[Keys.SOUND_ENABLED] = clean.soundEnabled
             preferences[Keys.VIBRATION_ENABLED] = clean.vibrationEnabled
             preferences[Keys.SKIP_REST] = clean.skipRest
+            preferences[Keys.ADVANCED_SETTINGS_ENABLED] = clean.advancedSettingsEnabled
         }
     }
 
@@ -70,6 +73,7 @@ class SettingsRepository(context: Context) {
     private fun Preferences.toSettings(): AppSettings = AppSettings(
         roundSeconds = this[Keys.ROUND_SECONDS] ?: AppSettings.Defaults.roundSeconds,
         warningSeconds = this[Keys.WARNING_SECONDS] ?: AppSettings.Defaults.warningSeconds,
+        warningMode = WarningMode.fromStorage(this[Keys.WARNING_MODE]),
         countdownSeconds = this[Keys.COUNTDOWN_SECONDS] ?: AppSettings.Defaults.countdownSeconds,
         rounds = this[Keys.ROUNDS] ?: AppSettings.Defaults.rounds,
         breakSeconds = this[Keys.BREAK_SECONDS] ?: AppSettings.Defaults.breakSeconds,
@@ -78,6 +82,8 @@ class SettingsRepository(context: Context) {
         soundEnabled = this[Keys.SOUND_ENABLED] ?: AppSettings.Defaults.soundEnabled,
         vibrationEnabled = this[Keys.VIBRATION_ENABLED] ?: AppSettings.Defaults.vibrationEnabled,
         skipRest = this[Keys.SKIP_REST] ?: AppSettings.Defaults.skipRest,
+        advancedSettingsEnabled = this[Keys.ADVANCED_SETTINGS_ENABLED]
+            ?: AppSettings.Defaults.advancedSettingsEnabled,
     ).normalized()
 
     private companion object {
@@ -87,6 +93,7 @@ class SettingsRepository(context: Context) {
     private object Keys {
         val ROUND_SECONDS = intPreferencesKey("round_seconds")
         val WARNING_SECONDS = intPreferencesKey("warning_seconds")
+        val WARNING_MODE = stringPreferencesKey("warning_mode")
         val COUNTDOWN_SECONDS = intPreferencesKey("countdown_seconds")
         val ROUNDS = intPreferencesKey("rounds")
         val BREAK_SECONDS = intPreferencesKey("break_seconds")
@@ -95,6 +102,7 @@ class SettingsRepository(context: Context) {
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val VIBRATION_ENABLED = booleanPreferencesKey("vibration_enabled")
         val SKIP_REST = booleanPreferencesKey("skip_rest")
+        val ADVANCED_SETTINGS_ENABLED = booleanPreferencesKey("advanced_settings_enabled")
         val SAVED_CONFIGS = stringPreferencesKey("saved_timer_configs")
     }
 }

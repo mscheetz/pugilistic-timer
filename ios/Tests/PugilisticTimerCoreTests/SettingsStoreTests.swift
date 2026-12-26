@@ -31,13 +31,15 @@ final class SettingsStoreTests: XCTestCase {
         var custom = AppSettings(
             roundSeconds: 300,
             warningSeconds: 20,
+            warningMode: .interval,
             countdownSeconds: 15,
             rounds: 8,
             breakSeconds: 45,
             themeMode: .dark,
             accentColor: 0xFF2563EB,
             soundEnabled: false,
-            vibrationEnabled: true
+            vibrationEnabled: true,
+            advancedSettingsEnabled: true
         )
 
         store.save(custom)
@@ -76,6 +78,12 @@ final class SettingsStoreTests: XCTestCase {
         defaults.set("neon", forKey: "theme_mode")
         let store = SettingsStore(defaults: defaults)
         XCTAssertEqual(store.load().themeMode, .system)
+    }
+
+    func testInvalidStoredWarningModeFallsBackToEndOfRound() {
+        defaults.set("unknown", forKey: "warning_mode")
+        let store = SettingsStore(defaults: defaults)
+        XCTAssertEqual(store.load().warningMode, .endOfRound)
     }
 
     func testSavedConfigsRoundTripAndDelete() {

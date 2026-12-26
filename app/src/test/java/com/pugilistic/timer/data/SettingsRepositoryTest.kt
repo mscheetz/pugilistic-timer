@@ -2,6 +2,7 @@ package com.pugilistic.timer.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.pugilistic.timer.timer.WarningMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -34,6 +35,7 @@ class SettingsRepositoryTest {
         val custom = AppSettings(
             roundSeconds = 300,
             warningSeconds = 20,
+            warningMode = WarningMode.INTERVAL,
             countdownSeconds = 15,
             rounds = 8,
             breakSeconds = 45,
@@ -41,6 +43,7 @@ class SettingsRepositoryTest {
             accentColor = 0xFF2563EB.toInt(),
             soundEnabled = false,
             vibrationEnabled = true,
+            advancedSettingsEnabled = true,
         )
 
         repository.save(custom)
@@ -95,6 +98,7 @@ class SettingsRepositoryTest {
             name = "Sparring",
             roundSeconds = 300,
             warningSeconds = 15,
+            warningMode = WarningMode.INTERVAL,
             countdownSeconds = 20,
             rounds = 8,
             breakSeconds = 45,

@@ -1,6 +1,7 @@
 package com.pugilistic.timer.ui
 
 import com.pugilistic.timer.data.ThemeMode
+import com.pugilistic.timer.timer.WarningMode
 
 /** User intents emitted by the timer UI. Implemented by MainViewModel. */
 interface TimerCallbacks {
@@ -20,10 +21,12 @@ interface TimerCallbacks {
     fun resetDefaults()
     fun selectTheme(mode: ThemeMode)
     fun selectAccentColor(argb: Int)
+    fun selectWarningMode(mode: WarningMode)
 
     fun setSoundsEnabled(enabled: Boolean)
     fun setVibrationEnabled(enabled: Boolean)
     fun setSkipRest(enabled: Boolean)
+    fun setAdvancedSettingsEnabled(enabled: Boolean)
 
     fun saveCurrentConfig(name: String)
     fun applySavedConfig(id: String)

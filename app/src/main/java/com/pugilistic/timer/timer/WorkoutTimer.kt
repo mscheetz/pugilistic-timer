@@ -9,6 +9,20 @@ enum class TimerPhase {
     FINISHED,
 }
 
+/** How the warning clapper behaves during a round. */
+enum class WarningMode(val storageKey: String) {
+    /** Fire once N seconds before the round ends (the original behavior). */
+    END_OF_ROUND("end_of_round"),
+
+    /** Fire every N seconds from the start of the round. */
+    INTERVAL("interval");
+
+    companion object {
+        fun fromStorage(value: String?): WarningMode =
+            entries.firstOrNull { it.storageKey == value } ?: END_OF_ROUND
+    }
+}
+
 /**
  * Everything that defines a workout. Values are sanitised by [sanitized] before
  * they are used, so bad data can never create a zero-length round or a warning
@@ -17,6 +31,8 @@ enum class TimerPhase {
 data class WorkoutConfig(
     val roundSeconds: Int = DEFAULT_ROUND_SECONDS,
     val warningSeconds: Int = DEFAULT_WARNING_SECONDS,
+    /** Whether the warning fires before the round end or at a repeating interval. */
+    val warningMode: WarningMode = WarningMode.END_OF_ROUND,
     val countdownSeconds: Int = DEFAULT_COUNTDOWN_SECONDS,
     val rounds: Int = DEFAULT_ROUNDS,
     val breakSeconds: Int = DEFAULT_BREAK_SECONDS,
@@ -33,6 +49,7 @@ data class WorkoutConfig(
         return WorkoutConfig(
             roundSeconds = safeRound,
             warningSeconds = warningSeconds.coerceIn(0, maxWarning),
+            warningMode = warningMode,
             countdownSeconds = countdownSeconds.coerceIn(0, MAX_COUNTDOWN_SECONDS),
             rounds = rounds.coerceAtLeast(1),
             breakSeconds = breakSeconds.coerceIn(0, MAX_BREAK_SECONDS),
@@ -118,6 +135,7 @@ class WorkoutTimer(
 
     private var phaseEndsAtMillis: Long = 0L
     private var warningFired: Boolean = false
+    private var lastIntervalWarningIndex: Long = 0L
 
     fun start(config: WorkoutConfig, now: Long) {
         if (snapshot.isActive) return
@@ -125,6 +143,7 @@ class WorkoutTimer(
         val safe = config.sanitized()
         phaseEndsAtMillis = 0L
         warningFired = false
+        lastIntervalWarningIndex = 0L
         snapshot = idleSnapshot(safe)
 
         if (safe.countdownSeconds > 0) {
@@ -234,6 +253,7 @@ class WorkoutTimer(
         val nextConfig = (config ?: snapshot.config).sanitized()
         phaseEndsAtMillis = 0L
         warningFired = false
+        lastIntervalWarningIndex = 0L
         snapshot = idleSnapshot(nextConfig)
         if (shouldSilence) onCue.emit(SoundCue.Silence)
     }
@@ -253,6 +273,7 @@ class WorkoutTimer(
     ) {
         phaseEndsAtMillis = startsAtMillis + durationMillis
         warningFired = false
+        lastIntervalWarningIndex = 0L
         snapshot = snapshot.copy(
             phase = phase,
             round = round,
@@ -285,11 +306,26 @@ class WorkoutTimer(
 
     private fun maybeFireWarning(remainingMillis: Long) {
         val current = snapshot
-        if (current.phase != TimerPhase.ROUND || warningFired) return
+        if (current.phase != TimerPhase.ROUND) return
         val warningMillis = current.config.warningSeconds * 1000L
-        if (warningMillis > 0L && remainingMillis <= warningMillis) {
-            warningFired = true
-            onCue.emit(SoundCue.Clapper(strikes = 2))
+        if (warningMillis <= 0L) return
+
+        when (current.config.warningMode) {
+            WarningMode.END_OF_ROUND -> {
+                if (warningFired || remainingMillis > warningMillis) return
+                warningFired = true
+                onCue.emit(SoundCue.Clapper(strikes = 2))
+            }
+
+            WarningMode.INTERVAL -> {
+                val elapsedMillis = (current.phaseDurationMillis - remainingMillis)
+                    .coerceAtLeast(0L)
+                val intervalIndex = elapsedMillis / warningMillis
+                if (intervalIndex > lastIntervalWarningIndex) {
+                    lastIntervalWarningIndex = intervalIndex
+                    onCue.emit(SoundCue.Clapper(strikes = 2))
+                }
+            }
         }
     }
 

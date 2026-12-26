@@ -662,4 +662,89 @@ class WorkoutTimerTest {
         assertEquals(max, config.countdownSeconds)
         assertEquals(max, config.breakSeconds)
     }
+
+    @Test
+    fun intervalWarning_firesEveryNSecondsDuringRound() {
+        val recorder = CueRecorder()
+        val timer = WorkoutTimer(onCue = recorder)
+        val config = WorkoutConfig(
+            roundSeconds = 30,
+            warningSeconds = 10,
+            warningMode = WarningMode.INTERVAL,
+            countdownSeconds = 0,
+            rounds = 1,
+            breakSeconds = 0,
+        )
+
+        timer.start(config, now = 0L)
+        assertEquals(listOf(bell1), recorder.drain())
+
+        timer.tick(9_999L)
+        assertTrue(recorder.cues.isEmpty())
+
+        timer.tick(10_000L)
+        assertEquals(listOf(clapper2), recorder.drain())
+
+        timer.tick(15_000L)
+        timer.tick(19_999L)
+        assertTrue(recorder.cues.isEmpty())
+
+        timer.tick(20_000L)
+        assertEquals(listOf(clapper2), recorder.drain())
+
+        // The final boundary is the closing bell, not a third clapper.
+        timer.tick(30_000L)
+        assertEquals(TimerPhase.FINISHED, timer.snapshot.phase)
+        assertEquals(listOf(bell5), recorder.drain())
+    }
+
+    @Test
+    fun intervalWarning_resetsForEachRoundAndCanBeDisabled() {
+        val recorder = CueRecorder()
+        val timer = WorkoutTimer(onCue = recorder)
+        val config = WorkoutConfig(
+            roundSeconds = 20,
+            warningSeconds = 5,
+            warningMode = WarningMode.INTERVAL,
+            countdownSeconds = 0,
+            rounds = 2,
+            breakSeconds = 10,
+        )
+
+        timer.start(config, now = 0L)
+        recorder.drain()
+
+        timer.tick(5_000L)
+        timer.tick(10_000L)
+        timer.tick(15_000L)
+        assertEquals(listOf(clapper2, clapper2, clapper2), recorder.drain())
+
+        timer.tick(20_000L) // rest starts
+        timer.tick(30_000L) // round 2 starts
+        assertEquals(listOf(bell3, bell1), recorder.drain())
+
+        timer.tick(35_000L)
+        assertEquals(listOf(clapper2), recorder.drain())
+
+        val disabledRecorder = CueRecorder()
+        val disabledTimer = WorkoutTimer(onCue = disabledRecorder)
+        disabledTimer.start(
+            config.copy(warningSeconds = 0, rounds = 1),
+            now = 0L,
+        )
+        disabledRecorder.drain()
+        disabledTimer.tick(5_000L)
+        disabledTimer.tick(10_000L)
+        assertTrue(disabledRecorder.cues.isEmpty())
+    }
+
+    @Test
+    fun warningMode_storageKeysRoundTrip() {
+        WarningMode.entries.forEach { mode ->
+            assertEquals(mode, WarningMode.fromStorage(mode.storageKey))
+        }
+        assertEquals(WarningMode.END_OF_ROUND, WarningMode.fromStorage(null))
+        assertEquals(WarningMode.END_OF_ROUND, WarningMode.fromStorage("unknown"))
+        assertEquals(listOf("end_of_round", "interval"), WarningMode.entries.map { it.storageKey })
+    }
 }

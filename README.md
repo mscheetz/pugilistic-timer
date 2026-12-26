@@ -14,12 +14,17 @@ colour can be changed to any preset or custom colour.
 ## Features
 
 - **Round timer** — defaults to `3:00` with a `3:00` / `5:00` preset pair and
-  `±15s` fine adjustment (`0:15`–`30:00`).
+  `±15s` fine adjustment (`0:15`–`99:59:59`).
+- **Advanced settings** — off by default, keeping time changes on the `±`
+  stepper buttons. Turning it on unlocks granular minutes/seconds time pickers
+  for every duration and exposes the warning-backoff mode selector.
 - **Warning backoff** — default `10s`; adjusted in `5s` steps with `0s`
-  meaning no warning clapper, always leaving at least five seconds before the
-  closing bell.
-- **Start countdown** — default `10s`; adjustable in `5s` steps (`0:00`–`1:00`,
-  including no countdown at all).
+  meaning no warning clapper. In the default end-of-round mode it always leaves
+  at least five seconds before the closing bell. Advanced mode can switch to
+  an interval mode that sounds the double clapper (and matching vibration)
+  every `N` seconds from the start of each round.
+- **Start countdown** — default `10s`; adjustable in `5s` steps (`0:00`–
+  `99:59:59`, including no countdown at all).
 - **Rounds** — default `5`; adjustable with no maximum.
 - **Rest between rounds** — default `1:00`; adjustable in `15s` steps
   (`0:00`–`99:59:59`, including back-to-back rounds when set to `0:00`), plus a
@@ -28,14 +33,14 @@ colour can be changed to any preset or custom colour.
   optional vibration feedback is off by default and can be turned on. Both
   choices are persisted and included in saved configurations.
 - **Saved timer configurations** — save the current round length, rounds, rest,
-  backoff, start countdown, accent colour, sound, and vibration settings under a
-  name. Saved configurations are listed below the settings card and can be
+  backoff value and mode, start countdown, accent colour, sound, and vibration
+  settings under a name. Saved configurations are listed below the settings card and can be
   loaded with a tap or deleted individually. Saving over an existing name and
   deleting a configuration both ask for confirmation. The most recently used
   configuration is restored automatically on launch.
 - **Sound cues** — synthesized bell and sharp hard-wood clapper that play alongside
-  whatever music or podcast is already running. Any time value in settings can
-  be tapped to open a scrolling minutes/seconds picker.
+  whatever music or podcast is already running. With Advanced settings on, any
+  time value can be tapped to open a scrolling minutes/seconds picker.
 - **Pause / Resume** — available in the countdown, round, and rest phases, from
   the app or from the notification.
 - **Full-screen timer** — while a workout is active, the expand button in the
@@ -53,9 +58,9 @@ colour can be changed to any preset or custom colour.
   the workout finishes.
 - **Light / Dark / System theme** — defaults to System and is switchable from
   the theme button in the header.
-- **Persistent settings** — round preferences, skip rest, theme, accent colour,
-  sound, vibration, and saved timer configurations are stored with Preferences
-  DataStore. The app version is shown at the bottom of the screen.
+- **Persistent settings** — round preferences, warning mode, advanced-settings
+  toggle, theme, accent colour, sound, vibration, and saved timer configurations
+  are stored with Preferences DataStore. The app version is shown at the bottom of the screen.
 - **Boxing-glove branding** — the adaptive launcher icon and in-app header mark
   pair a boxing glove with a stopwatch; the notification small icon uses the
   same mark.
@@ -68,7 +73,7 @@ colour can be changed to any preset or custom colour.
 | --- | --- |
 | Countdown reaches zero / round 1 starts | Single bell |
 | Break ends / next round starts | Single bell |
-| Warning backoff reached during a round | Wooden clapper, two strikes |
+| Warning backoff reached, or interval warning tick | Wooden clapper, two strikes |
 | A round ends and another round follows | Triple bell |
 | The final round ends | Five bells |
 | End workout / dismiss finished workout | Pending cue tails are cancelled |
@@ -85,6 +90,10 @@ These are the places where the specification left room for interpretation:
 - **Warning backoff is clamped.** A round always keeps at least five seconds
   between the clapper and the closing bell; shrinking the round length
   re-clamps the warning value.
+- **Interval warnings repeat from round start.** In the advanced `Every N
+  seconds` mode, the double clapper fires at `N`, `2N`, `3N`… seconds elapsed
+  inside each round and resets on the next round. A warning that would land
+  exactly on the closing bell is skipped in favour of the bell cue.
 - **Zero rest is supported.** With `0:00` rest, the triple bell and the next
   round's opening bell are layered rather than cutting each other off.
 - **Delayed ticks never cause drift.** Remaining time is calculated from

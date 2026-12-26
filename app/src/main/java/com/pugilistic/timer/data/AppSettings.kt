@@ -1,5 +1,6 @@
 package com.pugilistic.timer.data
 
+import com.pugilistic.timer.timer.WarningMode
 import com.pugilistic.timer.timer.WorkoutConfig
 
 enum class ThemeMode(val storageKey: String, val label: String) {
@@ -17,6 +18,7 @@ enum class ThemeMode(val storageKey: String, val label: String) {
 data class AppSettings(
     val roundSeconds: Int = WorkoutConfig.DEFAULT_ROUND_SECONDS,
     val warningSeconds: Int = WorkoutConfig.DEFAULT_WARNING_SECONDS,
+    val warningMode: WarningMode = WarningMode.END_OF_ROUND,
     val countdownSeconds: Int = WorkoutConfig.DEFAULT_COUNTDOWN_SECONDS,
     val rounds: Int = WorkoutConfig.DEFAULT_ROUNDS,
     val breakSeconds: Int = WorkoutConfig.DEFAULT_BREAK_SECONDS,
@@ -29,10 +31,13 @@ data class AppSettings(
     val vibrationEnabled: Boolean = false,
     /** Skip rest between rounds entirely; off by default. */
     val skipRest: Boolean = false,
+    /** Reveals granular time pickers and interval-backoff controls. */
+    val advancedSettingsEnabled: Boolean = false,
 ) {
     fun toConfig(): WorkoutConfig = WorkoutConfig(
         roundSeconds = roundSeconds,
         warningSeconds = warningSeconds,
+        warningMode = warningMode,
         countdownSeconds = countdownSeconds,
         rounds = rounds,
         breakSeconds = breakSeconds,
@@ -47,6 +52,7 @@ data class AppSettings(
         return copy(
             roundSeconds = config.roundSeconds,
             warningSeconds = config.warningSeconds,
+            warningMode = config.warningMode,
             countdownSeconds = config.countdownSeconds,
             rounds = config.rounds,
             breakSeconds = config.breakSeconds,
@@ -55,6 +61,7 @@ data class AppSettings(
             vibrationEnabled = config.vibrationEnabled,
             // The Skip rest setting was removed; 0:00 rest is the supported way.
             skipRest = false,
+            advancedSettingsEnabled = advancedSettingsEnabled,
         )
     }
 

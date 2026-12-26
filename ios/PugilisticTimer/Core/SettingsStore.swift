@@ -18,6 +18,9 @@ public final class SettingsStore {
         if defaults.object(forKey: Keys.warningSeconds) != nil {
             settings.warningSeconds = defaults.integer(forKey: Keys.warningSeconds)
         }
+        if let rawWarningMode = defaults.string(forKey: Keys.warningMode) {
+            settings.warningMode = WarningMode.fromStorage(rawWarningMode)
+        }
         if defaults.object(forKey: Keys.countdownSeconds) != nil {
             settings.countdownSeconds = defaults.integer(forKey: Keys.countdownSeconds)
         }
@@ -46,6 +49,9 @@ public final class SettingsStore {
         if defaults.object(forKey: Keys.skipRest) != nil {
             settings.skipRest = defaults.bool(forKey: Keys.skipRest)
         }
+        if defaults.object(forKey: Keys.advancedSettingsEnabled) != nil {
+            settings.advancedSettingsEnabled = defaults.bool(forKey: Keys.advancedSettingsEnabled)
+        }
 
         return settings.normalized()
     }
@@ -54,6 +60,7 @@ public final class SettingsStore {
         let clean = settings.normalized()
         defaults.set(clean.roundSeconds, forKey: Keys.roundSeconds)
         defaults.set(clean.warningSeconds, forKey: Keys.warningSeconds)
+        defaults.set(clean.warningMode.rawValue, forKey: Keys.warningMode)
         defaults.set(clean.countdownSeconds, forKey: Keys.countdownSeconds)
         defaults.set(clean.rounds, forKey: Keys.rounds)
         defaults.set(clean.breakSeconds, forKey: Keys.breakSeconds)
@@ -62,6 +69,7 @@ public final class SettingsStore {
         defaults.set(clean.soundEnabled, forKey: Keys.soundEnabled)
         defaults.set(clean.vibrationEnabled, forKey: Keys.vibrationEnabled)
         defaults.set(clean.skipRest, forKey: Keys.skipRest)
+        defaults.set(clean.advancedSettingsEnabled, forKey: Keys.advancedSettingsEnabled)
     }
 
     public func loadSavedConfigs() -> [SavedTimerConfig] {
@@ -78,6 +86,7 @@ public final class SettingsStore {
     private enum Keys {
         static let roundSeconds = "round_seconds"
         static let warningSeconds = "warning_seconds"
+        static let warningMode = "warning_mode"
         static let countdownSeconds = "countdown_seconds"
         static let rounds = "rounds"
         static let breakSeconds = "break_seconds"
@@ -86,6 +95,7 @@ public final class SettingsStore {
         static let soundEnabled = "sound_enabled"
         static let vibrationEnabled = "vibration_enabled"
         static let skipRest = "skip_rest"
+        static let advancedSettingsEnabled = "advanced_settings_enabled"
         static let savedConfigs = "saved_timer_configs"
     }
 }

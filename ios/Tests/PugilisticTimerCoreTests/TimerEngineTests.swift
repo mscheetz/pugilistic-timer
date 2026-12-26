@@ -694,4 +694,77 @@ final class TimerEngineTests: XCTestCase {
         XCTAssertEqual(config.countdownSeconds, maxDuration)
         XCTAssertEqual(config.breakSeconds, maxDuration)
     }
+
+    func testIntervalWarningFiresEveryNSecondsDuringRound() {
+        let recorder = CueRecorder()
+        let timer = makeTimer(recorder)
+        let config = WorkoutConfig(
+            roundSeconds: 30,
+            warningSeconds: 10,
+            warningMode: .interval,
+            countdownSeconds: 0,
+            rounds: 1,
+            breakSeconds: 0
+        )
+
+        timer.start(config: config, now: 0)
+        XCTAssertEqual(recorder.drain(), [bell1])
+
+        timer.tick(now: 9_999)
+        XCTAssertTrue(recorder.cues.isEmpty)
+
+        timer.tick(now: 10_000)
+        XCTAssertEqual(recorder.drain(), [clapper2])
+
+        timer.tick(now: 15_000)
+        timer.tick(now: 19_999)
+        XCTAssertTrue(recorder.cues.isEmpty)
+
+        timer.tick(now: 20_000)
+        XCTAssertEqual(recorder.drain(), [clapper2])
+
+        // The final boundary is the closing bell, not a third clapper.
+        timer.tick(now: 30_000)
+        XCTAssertEqual(timer.snapshot.phase, .finished)
+        XCTAssertEqual(recorder.drain(), [bell5])
+    }
+
+    func testIntervalWarningResetsForEachRoundAndCanBeDisabled() {
+        let recorder = CueRecorder()
+        let timer = makeTimer(recorder)
+        let config = WorkoutConfig(
+            roundSeconds: 20,
+            warningSeconds: 5,
+            warningMode: .interval,
+            countdownSeconds: 0,
+            rounds: 2,
+            breakSeconds: 10
+        )
+
+        timer.start(config: config, now: 0)
+        _ = recorder.drain()
+
+        timer.tick(now: 5_000)
+        timer.tick(now: 10_000)
+        timer.tick(now: 15_000)
+        XCTAssertEqual(recorder.drain(), [clapper2, clapper2, clapper2])
+
+        timer.tick(now: 20_000) // rest starts
+        timer.tick(now: 30_000) // round 2 starts
+        XCTAssertEqual(recorder.drain(), [bell3, bell1])
+
+        timer.tick(now: 35_000)
+        XCTAssertEqual(recorder.drain(), [clapper2])
+
+        let disabledRecorder = CueRecorder()
+        let disabledTimer = makeTimer(disabledRecorder)
+        var disabledConfig = config
+        disabledConfig.warningSeconds = 0
+        disabledConfig.rounds = 1
+        disabledTimer.start(config: disabledConfig, now: 0)
+        _ = disabledRecorder.drain()
+        disabledTimer.tick(now: 5_000)
+        disabledTimer.tick(now: 10_000)
+        XCTAssertTrue(disabledRecorder.cues.isEmpty)
+    }
 }

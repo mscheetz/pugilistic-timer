@@ -9,6 +9,7 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
     public let name: String
     public let roundSeconds: Int
     public let warningSeconds: Int
+    public let warningMode: WarningMode
     public let countdownSeconds: Int
     public let rounds: Int
     public let breakSeconds: Int
@@ -22,6 +23,7 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
         name: String,
         roundSeconds: Int = AppSettings.defaults.roundSeconds,
         warningSeconds: Int = AppSettings.defaults.warningSeconds,
+        warningMode: WarningMode = AppSettings.defaults.warningMode,
         countdownSeconds: Int = AppSettings.defaults.countdownSeconds,
         rounds: Int = AppSettings.defaults.rounds,
         breakSeconds: Int = AppSettings.defaults.breakSeconds,
@@ -34,6 +36,7 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
         self.name = name
         self.roundSeconds = roundSeconds
         self.warningSeconds = warningSeconds
+        self.warningMode = warningMode
         self.countdownSeconds = countdownSeconds
         self.rounds = rounds
         self.breakSeconds = breakSeconds
@@ -44,7 +47,7 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, roundSeconds, warningSeconds, countdownSeconds
+        case id, name, roundSeconds, warningSeconds, warningMode, countdownSeconds
         case rounds, breakSeconds, accentColor, soundEnabled, vibrationEnabled, skipRest
     }
 
@@ -54,6 +57,11 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
         name = try container.decode(String.self, forKey: .name)
         roundSeconds = try container.decode(Int.self, forKey: .roundSeconds)
         warningSeconds = try container.decode(Int.self, forKey: .warningSeconds)
+        if let rawMode = try container.decodeIfPresent(String.self, forKey: .warningMode) {
+            warningMode = WarningMode.fromStorage(rawMode)
+        } else {
+            warningMode = .endOfRound
+        }
         countdownSeconds = try container.decode(Int.self, forKey: .countdownSeconds)
         rounds = try container.decode(Int.self, forKey: .rounds)
         breakSeconds = try container.decode(Int.self, forKey: .breakSeconds)
@@ -67,6 +75,7 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
         let clean = AppSettings(
             roundSeconds: roundSeconds,
             warningSeconds: warningSeconds,
+            warningMode: warningMode,
             countdownSeconds: countdownSeconds,
             rounds: rounds,
             breakSeconds: breakSeconds,
@@ -80,6 +89,7 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
             roundSeconds: clean.roundSeconds,
             warningSeconds: clean.warningSeconds,
+            warningMode: clean.warningMode,
             countdownSeconds: clean.countdownSeconds,
             rounds: clean.rounds,
             breakSeconds: clean.breakSeconds,
@@ -95,6 +105,7 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
         AppSettings(
             roundSeconds: roundSeconds,
             warningSeconds: warningSeconds,
+            warningMode: warningMode,
             countdownSeconds: countdownSeconds,
             rounds: rounds,
             breakSeconds: breakSeconds,
@@ -102,7 +113,8 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
             accentColor: accentColor,
             soundEnabled: soundEnabled,
             vibrationEnabled: vibrationEnabled,
-            skipRest: skipRest
+            skipRest: skipRest,
+            advancedSettingsEnabled: current.advancedSettingsEnabled
         ).normalized()
     }
 
@@ -116,6 +128,7 @@ public struct SavedTimerConfig: Codable, Equatable, Identifiable, Sendable {
             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
             roundSeconds: settings.roundSeconds,
             warningSeconds: settings.warningSeconds,
+            warningMode: settings.warningMode,
             countdownSeconds: settings.countdownSeconds,
             rounds: settings.rounds,
             breakSeconds: settings.breakSeconds,

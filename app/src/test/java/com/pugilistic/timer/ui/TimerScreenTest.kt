@@ -24,6 +24,7 @@ import com.pugilistic.timer.data.AppSettings
 import com.pugilistic.timer.data.SavedTimerConfig
 import com.pugilistic.timer.data.ThemeMode
 import com.pugilistic.timer.timer.TimerSnapshot
+import com.pugilistic.timer.timer.WarningMode
 import com.pugilistic.timer.timer.WorkoutConfig
 import com.pugilistic.timer.timer.WorkoutTimer
 import org.junit.Assert.assertEquals
@@ -98,6 +99,7 @@ class TimerScreenTest {
                 AppSettings.Defaults.copy(
                     themeMode = it.themeMode,
                     accentColor = it.accentColor,
+                    advancedSettingsEnabled = it.advancedSettingsEnabled,
                 )
             }
         }
@@ -110,6 +112,11 @@ class TimerScreenTest {
         override fun selectAccentColor(argb: Int) {
             calls += "accent:${AccentColors.hex(argb)}"
             update { it.copy(accentColor = argb) }
+        }
+
+        override fun selectWarningMode(mode: WarningMode) {
+            calls += "warningMode:${mode.name}"
+            update { it.copy(warningMode = mode) }
         }
 
         override fun setSoundsEnabled(enabled: Boolean) {
@@ -125,6 +132,11 @@ class TimerScreenTest {
         override fun setSkipRest(enabled: Boolean) {
             calls += "skipRest:$enabled"
             update { it.copy(skipRest = enabled) }
+        }
+
+        override fun setAdvancedSettingsEnabled(enabled: Boolean) {
+            calls += "advanced:$enabled"
+            update { it.copy(advancedSettingsEnabled = enabled) }
         }
 
         override fun saveCurrentConfig(name: String) {
@@ -693,5 +705,32 @@ class TimerScreenTest {
         composeRule.onNodeWithText("PUGILISTIC").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Enter full screen").assertExists()
         assertEquals(listOf("pause", "end"), callbacks.calls)
+    }
+
+    @Test
+    fun advancedSettings_gatesGranularTimePickersAndIntervalBackoff() {
+        val callbacks = FakeCallbacks()
+        setScreen(callbacks)
+
+        // Default mode keeps the +/- steppers and hides granular time editors.
+        composeRule.onNodeWithContentDescription("Edit round timer").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Edit warning backoff").assertDoesNotExist()
+        composeRule.onNodeWithText("End of round").assertDoesNotExist()
+        composeRule.onNodeWithText("Every N seconds").assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription("Advanced settings")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithContentDescription("Edit round timer").assertExists()
+        composeRule.onNodeWithContentDescription("Edit warning backoff").assertExists()
+        composeRule.onNodeWithText("End of round").performScrollTo().assertIsSelected()
+        composeRule.onNodeWithText("Every N seconds").performScrollTo().performClick()
+        composeRule.onNodeWithText("Warning interval").assertExists()
+        composeRule.onNodeWithText("Every 10s during the round").assertExists()
+
+        assertEquals(
+            listOf("advanced:true", "warningMode:INTERVAL"),
+            callbacks.calls,
+        )
     }
 }
