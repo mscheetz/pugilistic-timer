@@ -1,6 +1,7 @@
 package com.pugilistic.timer.timer
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -120,6 +121,34 @@ class TimerControllerTest {
         assertEquals(emptyList<Int>(), sound.clapperStrikes)
         assertEquals(listOf(1, 3, 1, 5), haptics.bellStrikes)
         assertEquals(listOf(2, 2), haptics.clapperStrikes)
+        controller.end()
+    }
+
+    @Test
+    fun oneMoreRound_fromFinished_silencesTailAndStartsRest() {
+        val sound = RecordingSoundPlayer()
+        val haptics = RecordingHaptics()
+        val controller = TimerController(sound, haptics, clock = { 0L })
+        controller.start(
+            WorkoutConfig(
+                roundSeconds = 15,
+                warningSeconds = 0,
+                countdownSeconds = 0,
+                rounds = 1,
+                breakSeconds = 20,
+            ),
+        )
+        controller.tickOnlyForTest(now = 15_000L)
+
+        controller.oneMoreRound()
+
+        assertEquals(TimerPhase.BREAK, controller.state.value.phase)
+        assertEquals(2, controller.state.value.totalRounds)
+        assertEquals(20_000L, controller.state.value.remainingMillis)
+        assertTrue(controller.state.value.isRunning)
+        assertEquals(listOf(1, 5, 3), sound.bellStrikes)
+        assertEquals(2, sound.silenceCount)
+        assertEquals(2, haptics.cancelCount)
         controller.end()
     }
 

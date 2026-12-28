@@ -168,6 +168,7 @@ struct OutlinedActionButton: View {
     var fillColor: Color? = nil
     var borderColor: Color? = nil
     var horizontalPadding: CGFloat = 18
+    var fullWidth: Bool = false
     let action: () -> Void
 
     @Environment(\.appTheme) private var theme
@@ -189,7 +190,7 @@ struct OutlinedActionButton: View {
             }
             .foregroundColor(resolvedForeground)
             .padding(.horizontal, horizontalPadding)
-            .frame(minHeight: minHeight)
+            .frame(maxWidth: fullWidth ? CGFloat.infinity : nil, minHeight: minHeight)
             .background(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(fillColor ?? Color(argb: theme.colors.surfaceHigh).opacity(0.6))

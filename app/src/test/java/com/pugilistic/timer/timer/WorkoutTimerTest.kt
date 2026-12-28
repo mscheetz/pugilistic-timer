@@ -747,4 +747,88 @@ class WorkoutTimerTest {
         assertEquals(WarningMode.END_OF_ROUND, WarningMode.fromStorage("unknown"))
         assertEquals(listOf("end_of_round", "interval"), WarningMode.entries.map { it.storageKey })
     }
+
+    @Test
+    fun oneMoreRound_fromFinished_restsThenRunsOneExtraRound() {
+        val recorder = CueRecorder()
+        val timer = WorkoutTimer(onCue = recorder)
+        val config = WorkoutConfig(
+            roundSeconds = 30,
+            warningSeconds = 10,
+            countdownSeconds = 0,
+            rounds = 2,
+            breakSeconds = 20,
+        )
+
+        timer.start(config, now = 0L)
+        recorder.drain()
+        timer.tick(30_000L) // round 1 ends
+        recorder.drain()
+        timer.tick(50_000L) // rest ends, round 2 starts
+        recorder.drain()
+        timer.tick(80_000L) // round 2 ends
+        assertEquals(TimerPhase.FINISHED, timer.snapshot.phase)
+        assertEquals(2, timer.snapshot.round)
+        assertEquals(listOf(bell5), recorder.drain())
+
+        timer.oneMoreRound(now = 100_000L)
+        assertEquals(TimerPhase.BREAK, timer.snapshot.phase)
+        assertEquals(2, timer.snapshot.round)
+        assertEquals(3, timer.snapshot.totalRounds)
+        assertEquals(20_000L, timer.snapshot.remainingMillis)
+        assertEquals(20_000L, timer.snapshot.phaseDurationMillis)
+        assertTrue(timer.snapshot.isRunning)
+        assertEquals(listOf(bell3), recorder.drain())
+
+        timer.tick(120_000L)
+        assertEquals(TimerPhase.ROUND, timer.snapshot.phase)
+        assertEquals(3, timer.snapshot.round)
+        assertEquals(3, timer.snapshot.totalRounds)
+        assertEquals(30_000L, timer.snapshot.remainingMillis)
+        assertEquals(listOf(bell1), recorder.drain())
+
+        timer.tick(150_000L)
+        assertEquals(TimerPhase.FINISHED, timer.snapshot.phase)
+        assertEquals(3, timer.snapshot.round)
+        assertEquals(listOf(bell5), recorder.drain())
+    }
+
+    @Test
+    fun oneMoreRound_withoutRest_startsExtraRoundImmediately() {
+        val recorder = CueRecorder()
+        val timer = WorkoutTimer(onCue = recorder)
+        val config = WorkoutConfig(
+            roundSeconds = 15,
+            warningSeconds = 5,
+            countdownSeconds = 0,
+            rounds = 1,
+            breakSeconds = 0,
+        )
+
+        timer.start(config, now = 0L)
+        timer.tick(15_000L)
+        assertEquals(TimerPhase.FINISHED, timer.snapshot.phase)
+        recorder.drain()
+
+        timer.oneMoreRound(now = 20_000L)
+        assertEquals(TimerPhase.ROUND, timer.snapshot.phase)
+        assertEquals(2, timer.snapshot.round)
+        assertEquals(2, timer.snapshot.totalRounds)
+        assertEquals(15_000L, timer.snapshot.remainingMillis)
+        assertEquals(listOf(bell3, bell1), recorder.drain())
+    }
+
+    @Test
+    fun oneMoreRound_isIgnoredUnlessFinished() {
+        val recorder = CueRecorder()
+        val timer = WorkoutTimer(onCue = recorder)
+        timer.start(standardConfig, now = 0L)
+        recorder.drain()
+
+        timer.oneMoreRound(now = 5_000L)
+
+        assertEquals(TimerPhase.COUNTDOWN, timer.snapshot.phase)
+        assertEquals(5, timer.snapshot.totalRounds)
+        assertTrue(recorder.cues.isEmpty())
+    }
 }

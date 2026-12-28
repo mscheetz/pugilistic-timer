@@ -44,6 +44,10 @@ color can be changed to any preset or custom color.
   time value can be tapped to open a scrolling minutes/seconds picker.
 - **Pause / Resume** — available in the countdown, round, and rest phases, from
   the app or from the notification.
+- **One more round** — after a workout finishes, a **ONE MORE ROUND** button
+  starts the configured rest timer and then runs one extra round before
+  completing again (or starts the extra round immediately when rest is skipped
+  or set to `0:00`).
 - **Full-screen timer** — while a workout is active, the expand button in the
   hero card switches to an immersive full-screen timer (portrait or landscape)
   filled with the chosen accent color, with system bars hidden, the screen

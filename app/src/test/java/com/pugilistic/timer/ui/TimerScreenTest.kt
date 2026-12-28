@@ -63,6 +63,7 @@ class TimerScreenTest {
         override fun endWorkout() { calls += "end" }
         override fun skipRest() { calls += "skipRest" }
         override fun startNow() { calls += "startNow" }
+        override fun oneMoreRound() { calls += "oneMoreRound" }
 
         override fun selectRoundPreset(seconds: Int) {
             calls += "roundPreset:$seconds"
@@ -502,9 +503,10 @@ class TimerScreenTest {
         composeRule.onNodeWithText("WORKOUT SETTINGS").assertDoesNotExist()
 
         composeRule.onNodeWithText("GO AGAIN").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("ONE MORE ROUND").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("ADJUST SETTINGS").assertIsDisplayed().performClick()
 
-        assertEquals(listOf("start", "end"), callbacks.calls)
+        assertEquals(listOf("start", "oneMoreRound", "end"), callbacks.calls)
     }
 
     @Test

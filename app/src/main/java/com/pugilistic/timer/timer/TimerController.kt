@@ -76,6 +76,16 @@ class TimerController(
         scheduleTicker()
     }
 
+    /** Extends a finished workout with one more round after the rest timer. */
+    fun oneMoreRound() {
+        if (timer.snapshot.phase != TimerPhase.FINISHED) return
+        soundPlayer.silence()
+        haptics.cancel()
+        timer.oneMoreRound(clock())
+        publish()
+        scheduleTicker()
+    }
+
     /** Ends the workout (or dismisses a completed one) and returns to idle. */
     fun end() {
         handler.removeCallbacks(tickRunnable)

@@ -767,4 +767,85 @@ final class TimerEngineTests: XCTestCase {
         disabledTimer.tick(now: 10_000)
         XCTAssertTrue(disabledRecorder.cues.isEmpty)
     }
+
+    func testOneMoreRoundFromFinishedRestsThenRunsOneExtraRound() {
+        let recorder = CueRecorder()
+        let timer = makeTimer(recorder)
+        let config = WorkoutConfig(
+            roundSeconds: 30,
+            warningSeconds: 10,
+            countdownSeconds: 0,
+            rounds: 2,
+            breakSeconds: 20
+        )
+
+        timer.start(config: config, now: 0)
+        _ = recorder.drain()
+        timer.tick(now: 30_000) // round 1 ends
+        _ = recorder.drain()
+        timer.tick(now: 50_000) // rest ends, round 2 starts
+        _ = recorder.drain()
+        timer.tick(now: 80_000) // round 2 ends
+        XCTAssertEqual(timer.snapshot.phase, .finished)
+        XCTAssertEqual(timer.snapshot.round, 2)
+        XCTAssertEqual(recorder.drain(), [bell5])
+
+        timer.oneMoreRound(now: 100_000)
+        XCTAssertEqual(timer.snapshot.phase, .rest)
+        XCTAssertEqual(timer.snapshot.round, 2)
+        XCTAssertEqual(timer.snapshot.totalRounds, 3)
+        XCTAssertEqual(timer.snapshot.remainingMillis, 20_000)
+        XCTAssertEqual(timer.snapshot.phaseDurationMillis, 20_000)
+        XCTAssertTrue(timer.snapshot.isRunning)
+        XCTAssertEqual(recorder.drain(), [bell3])
+
+        timer.tick(now: 120_000)
+        XCTAssertEqual(timer.snapshot.phase, .round)
+        XCTAssertEqual(timer.snapshot.round, 3)
+        XCTAssertEqual(timer.snapshot.totalRounds, 3)
+        XCTAssertEqual(timer.snapshot.remainingMillis, 30_000)
+        XCTAssertEqual(recorder.drain(), [bell1])
+
+        timer.tick(now: 150_000)
+        XCTAssertEqual(timer.snapshot.phase, .finished)
+        XCTAssertEqual(timer.snapshot.round, 3)
+        XCTAssertEqual(recorder.drain(), [bell5])
+    }
+
+    func testOneMoreRoundWithoutRestStartsExtraRoundImmediately() {
+        let recorder = CueRecorder()
+        let timer = makeTimer(recorder)
+        let config = WorkoutConfig(
+            roundSeconds: 15,
+            warningSeconds: 5,
+            countdownSeconds: 0,
+            rounds: 1,
+            breakSeconds: 0
+        )
+
+        timer.start(config: config, now: 0)
+        timer.tick(now: 15_000)
+        XCTAssertEqual(timer.snapshot.phase, .finished)
+        _ = recorder.drain()
+
+        timer.oneMoreRound(now: 20_000)
+        XCTAssertEqual(timer.snapshot.phase, .round)
+        XCTAssertEqual(timer.snapshot.round, 2)
+        XCTAssertEqual(timer.snapshot.totalRounds, 2)
+        XCTAssertEqual(timer.snapshot.remainingMillis, 15_000)
+        XCTAssertEqual(recorder.drain(), [bell3, bell1])
+    }
+
+    func testOneMoreRoundIsIgnoredUnlessFinished() {
+        let recorder = CueRecorder()
+        let timer = makeTimer(recorder)
+        timer.start(config: standardConfig, now: 0)
+        _ = recorder.drain()
+
+        timer.oneMoreRound(now: 5_000)
+
+        XCTAssertEqual(timer.snapshot.phase, .countdown)
+        XCTAssertEqual(timer.snapshot.totalRounds, 5)
+        XCTAssertTrue(recorder.cues.isEmpty)
+    }
 }

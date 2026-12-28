@@ -216,6 +216,7 @@ class MainActivityTest {
             composeRule.onNodeWithText("WORKOUT COMPLETE").assertIsDisplayed()
             composeRule.onNodeWithText("1 round in the books. Nice work.").assertIsDisplayed()
             composeRule.onNodeWithText("GO AGAIN").assertIsDisplayed()
+            composeRule.onNodeWithText("ONE MORE ROUND").assertIsDisplayed()
             composeRule.onNodeWithText("ADJUST SETTINGS").assertIsDisplayed()
 
             // Ongoing notification is gone; a dismissible completion notification remains.

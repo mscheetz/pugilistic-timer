@@ -84,6 +84,17 @@ class TimerService : Service() {
                 ensureForegroundIfActive(startId)
             }
 
+            ACTION_ONE_MORE_ROUND -> {
+                notificationManager.cancel(COMPLETION_NOTIFICATION_ID)
+                controller.oneMoreRound()
+                val state = controller.state.value
+                if (state.isActive) {
+                    promoteToForeground(state)
+                } else {
+                    stopSelf(startId)
+                }
+            }
+
             ACTION_STOP -> {
                 controller.end()
                 // The state collector normally tears the service down on IDLE;
@@ -403,6 +414,7 @@ class TimerService : Service() {
         private const val ACTION_START = "com.pugilistic.timer.action.START_WORKOUT"
         private const val ACTION_PAUSE = "com.pugilistic.timer.action.PAUSE_WORKOUT"
         private const val ACTION_RESUME = "com.pugilistic.timer.action.RESUME_WORKOUT"
+        private const val ACTION_ONE_MORE_ROUND = "com.pugilistic.timer.action.ONE_MORE_ROUND"
         private const val ACTION_STOP = "com.pugilistic.timer.action.STOP_WORKOUT"
 
         private const val EXTRA_ROUND_SECONDS = "round_seconds"
@@ -442,6 +454,14 @@ class TimerService : Service() {
                 putExtra(EXTRA_SOUND_ENABLED, safe.soundEnabled)
                 putExtra(EXTRA_VIBRATION_ENABLED, safe.vibrationEnabled)
                 putExtra(EXTRA_SKIP_REST, safe.skipRest)
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+
+        /** Restarts the foreground service for a one-more-round extension. */
+        fun oneMoreRound(context: Context) {
+            val intent = Intent(context, TimerService::class.java).apply {
+                action = ACTION_ONE_MORE_ROUND
             }
             ContextCompat.startForegroundService(context, intent)
         }
