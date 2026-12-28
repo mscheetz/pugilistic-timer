@@ -30,9 +30,9 @@ final class AudioController {
     private var interruptionObserver: NSObjectProtocol?
 
     init(bundle: Bundle = .main) {
-        bellData = AudioController.loadData(named: "bell", ext: "wav", bundle: bundle)
-        clapperData = AudioController.loadData(named: "clapper", ext: "wav", bundle: bundle)
-        silenceData = AudioController.loadData(named: "silence", ext: "wav", bundle: bundle)
+        bellData = AudioController.loadData(named: "bell", ext: "m4a", bundle: bundle)
+        clapperData = AudioController.loadData(named: "clapper", ext: "m4a", bundle: bundle)
+        silenceData = AudioController.loadData(named: "silence", ext: "m4a", bundle: bundle)
 
         interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification,

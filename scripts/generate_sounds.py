@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """Synthesises the bell cue and iOS silence keeper used by Pugilistic Timer.
 
-No third-party packages are required. The generated WAV files are checked in
-for both platforms so normal Android and Xcode builds do not need Python:
+Requires ffmpeg to encode the compressed audio assets. The generated files are
+checked in for both platforms so normal Android and Xcode builds do not need
+Python or ffmpeg:
 
-  Android: app/src/main/res/raw/            (bell.wav)
+  Android: app/src/main/res/raw/            (bell.ogg, clapper.ogg)
   iPhone:  ios/PugilisticTimer/Resources/Sounds/
-           (bell.wav, plus silence.wav used to keep the iOS AVAudioSession
-            alive between cues in the background)
+           (bell.m4a, clapper.m4a, plus silence.m4a used to keep the iOS
+            AVAudioSession alive between cues in the background)
 
-  bell.wav    - one metallic ring-bell strike (strikes are layered by the app)
+  bell.ogg / bell.m4a       - one metallic ring-bell strike
+  clapper.ogg / clapper.m4a - one recorded wooden clapper strike (two are
+                              played by the app)
 
-The clapper.wav cue is a selected recorded hard-wood strike and is not
-synthesized here; this script leaves it untouched.
+The clapper and silence files are not synthesized here; this script only
+rewrites the bell assets and the iOS silence asset.
 
 Usage: python3 scripts/generate_sounds.py
 """
@@ -21,7 +24,10 @@ from __future__ import annotations
 
 import math
 import random
+import shutil
 import struct
+import subprocess
+import tempfile
 import wave
 from pathlib import Path
 
@@ -106,16 +112,47 @@ def make_bell() -> list[float]:
     return _normalize(samples, peak=0.88)
 
 
+def _encode(source: Path, target: Path, *codec_args: str) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-v",
+            "error",
+            "-i",
+            str(source),
+            "-map_metadata",
+            "-1",
+            *codec_args,
+            str(target),
+        ],
+        check=True,
+    )
+
+
 def main() -> None:
+    if shutil.which("ffmpeg") is None:
+        raise SystemExit("ffmpeg is required to encode the sound assets")
+
     bell = make_bell()
     silence = [0.0] * SAMPLE_RATE  # one second of PCM silence for the iOS audio keeper
 
-    for output_dir in (OUTPUT_DIR, IOS_OUTPUT_DIR):
-        _write_wave(output_dir / "bell.wav", bell)
-        print(f"Wrote {output_dir / 'bell.wav'} ({len(bell) / SAMPLE_RATE:.2f}s)")
-    _write_wave(IOS_OUTPUT_DIR / "silence.wav", silence)
-    print(f"Wrote {IOS_OUTPUT_DIR / 'silence.wav'} ({len(silence) / SAMPLE_RATE:.2f}s)")
-    print("Left clapper.wav in place (selected recorded wood strike)")
+    with tempfile.TemporaryDirectory() as temp_dir:
+        temp = Path(temp_dir)
+        bell_wav = temp / "bell.wav"
+        silence_wav = temp / "silence.wav"
+        _write_wave(bell_wav, bell)
+        _write_wave(silence_wav, silence)
+
+        _encode(bell_wav, OUTPUT_DIR / "bell.ogg", "-c:a", "libvorbis", "-q:a", "5")
+        _encode(bell_wav, IOS_OUTPUT_DIR / "bell.m4a", "-c:a", "aac", "-b:a", "128k")
+        _encode(silence_wav, IOS_OUTPUT_DIR / "silence.m4a", "-c:a", "aac", "-b:a", "32k")
+
+    print(f"Wrote {OUTPUT_DIR / 'bell.ogg'} ({len(bell) / SAMPLE_RATE:.2f}s)")
+    print(f"Wrote {IOS_OUTPUT_DIR / 'bell.m4a'} ({len(bell) / SAMPLE_RATE:.2f}s)")
+    print(f"Wrote {IOS_OUTPUT_DIR / 'silence.m4a'} ({len(silence) / SAMPLE_RATE:.2f}s)")
+    print("Left clapper assets in place (selected recorded wood strike)")
 
 
 if __name__ == "__main__":
