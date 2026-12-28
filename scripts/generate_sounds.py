@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Synthesises the two audio cues used by Pugilistic Timer.
+"""Synthesises the bell cue and iOS silence keeper used by Pugilistic Timer.
 
 No third-party packages are required. The generated WAV files are checked in
 for both platforms so normal Android and Xcode builds do not need Python:
 
-  Android: app/src/main/res/raw/            (bell.wav, clapper.wav)
+  Android: app/src/main/res/raw/            (bell.wav)
   iPhone:  ios/PugilisticTimer/Resources/Sounds/
-           (bell.wav, clapper.wav, plus silence.wav used to keep the iOS
-            AVAudioSession alive between cues in the background)
+           (bell.wav, plus silence.wav used to keep the iOS AVAudioSession
+            alive between cues in the background)
 
   bell.wav    - one metallic ring-bell strike (strikes are layered by the app)
-  clapper.wav - one wooden clapper strike (two are played by the app)
+
+The clapper.wav cue is a selected recorded hard-wood strike and is not
+synthesized here; this script leaves it untouched.
 
 Usage: python3 scripts/generate_sounds.py
 """
@@ -104,43 +106,16 @@ def make_bell() -> list[float]:
     return _normalize(samples, peak=0.88)
 
 
-def make_clapper() -> list[float]:
-    """The selected UFC-style 10-second warning clapper (variant 4-deep).
-
-    Mirrors scripts/ufc_sound.py with the chosen deeper 1500 Hz variation:
-    44.1 kHz, 0.13 s, fast 30 decay, noise std 0.35, normalized to 0.9.
-    """
-    sample_rate = SAMPLE_RATE
-    duration = 0.13
-    frame_count = int(sample_rate * duration)
-    step = duration / frame_count
-    freq = 1500.0
-    rng = random.Random(4)
-    samples: list[float] = []
-
-    for i in range(frame_count):
-        t = i * step
-        noise = rng.gauss(0.0, 0.35)
-        envelope = math.exp(-30.0 * t)
-        tone = 0.65 * math.sin(2.0 * math.pi * freq * t) * envelope
-        samples.append(tone + 0.45 * noise * envelope)
-
-    return _normalize(samples, peak=0.9)
-
-
-
 def main() -> None:
     bell = make_bell()
-    clapper = make_clapper()
     silence = [0.0] * SAMPLE_RATE  # one second of PCM silence for the iOS audio keeper
 
     for output_dir in (OUTPUT_DIR, IOS_OUTPUT_DIR):
         _write_wave(output_dir / "bell.wav", bell)
-        _write_wave(output_dir / "clapper.wav", clapper)
         print(f"Wrote {output_dir / 'bell.wav'} ({len(bell) / SAMPLE_RATE:.2f}s)")
-        print(f"Wrote {output_dir / 'clapper.wav'} ({len(clapper) / SAMPLE_RATE:.2f}s)")
     _write_wave(IOS_OUTPUT_DIR / "silence.wav", silence)
     print(f"Wrote {IOS_OUTPUT_DIR / 'silence.wav'} ({len(silence) / SAMPLE_RATE:.2f}s)")
+    print("Left clapper.wav in place (selected recorded wood strike)")
 
 
 if __name__ == "__main__":

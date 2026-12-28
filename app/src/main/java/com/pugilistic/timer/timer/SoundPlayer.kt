@@ -28,7 +28,7 @@ interface SoundPlayer {
 }
 
 /**
- * SoundPool-backed player for the short synthesised cues in `res/raw`.
+ * SoundPool-backed player for the audio cues in `res/raw`.
  *
  * Audio attributes intentionally use USAGE_MEDIA without requesting audio
  * focus: cues mix on top of whatever music or podcast the athlete is already

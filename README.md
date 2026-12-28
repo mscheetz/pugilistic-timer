@@ -39,7 +39,7 @@ color can be changed to any preset or custom color.
   loaded with a tap or deleted individually. Saving over an existing name and
   deleting a configuration both ask for confirmation. The most recently used
   configuration is restored automatically on launch.
-- **Sound cues** — synthesized bell and sharp hard-wood clapper that play alongside
+- **Sound cues** — synthesized bell and recorded hard-wood clapper that play alongside
   whatever music or podcast is already running. With Advanced settings on, any
   time value can be tapped to open a scrolling minutes/seconds picker.
 - **Pause / Resume** — available in the countdown, round, and rest phases, from
@@ -177,7 +177,7 @@ app/src/main/java/com/pugilistic/timer/
     ├── SavedConfigsCard.kt     Saved timer list + save dialog
     └── PugilisticTheme.kt      Material 3 color schemes + typography
 app/src/main/res/
-├── raw/                        Synthesised bell.wav and clapper.wav
+├── raw/                        bell.wav and clapper.wav sound cues
 ├── font/                       Barlow Condensed (SIL OFL)
 └── drawable*/, mipmap-anydpi/  Glove + stopwatch launcher/header/notification icons
 docs/
@@ -463,12 +463,15 @@ Run them with `cd ios && swift test`.
 
 ## Assets and licenses
 
-`app/src/main/res/raw/bell.wav` and `clapper.wav` are original synthesized
-recordings. Regenerate them with:
+`app/src/main/res/raw/bell.wav` is an original synthesized recording, and
+`clapper.wav` is the selected cleaned hard-wood clapper recording from
+`Wood2.m4a`. Regenerate the synthesized bell (and iOS silence keeper) with:
 
 ```bash
 python3 scripts/generate_sounds.py
 ```
+
+The script leaves the selected `clapper.wav` in place.
 
 The UI uses Barlow Condensed, bundled under the SIL Open Font License; see
 `licenses/BarlowCondensed-OFL.txt`.
