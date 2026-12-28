@@ -506,7 +506,7 @@ private fun AppVersionLabel() {
     val versionName = remember {
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "1.0.0"
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "1.1.0"
     }
     Text(
         text = "Version $versionName",

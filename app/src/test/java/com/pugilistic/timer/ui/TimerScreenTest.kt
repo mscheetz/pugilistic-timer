@@ -214,7 +214,7 @@ class TimerScreenTest {
         setScreen()
 
         composeRule.onNodeWithText("START WORKOUT").assertIsDisplayed()
-        composeRule.onNodeWithText("Version 1.0.0").assertExists()
+        composeRule.onNodeWithText("Version 1.1.0").assertExists()
         composeRule.onNodeWithText("5 rounds · 1:00 rest · 0:10 countdown").assertIsDisplayed()
         composeRule.onNodeWithContentDescription(
             "Round length 3:00. 5 rounds, 1:00 rest, 0:10 countdown.",
