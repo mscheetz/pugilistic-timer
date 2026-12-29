@@ -1,0 +1,4 @@
+What's new in 1.1.0:
+• One more round: after finishing a workout, start the rest timer and run one extra round.
+• New hard-wood warning clapper sound, with wider spacing between the double strikes.
+• Smaller install size thanks to compressed audio assets.

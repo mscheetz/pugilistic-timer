@@ -114,6 +114,15 @@ screenshots are not required (`TARGETED_DEVICE_FAMILY = 1`).
 No account or network access is required. Tapping Start Workout starts an interval timer and plays synthesized bell/clapper cues with AVAudioSession .playback + .mixWithOthers, so other music keeps playing. The app declares the Audio background mode so the countdown and cues keep working while the screen is locked; a silent looping player keeps the audio session alive between cues. On first start iOS asks for notification permission for the optional completion notice; denying it does not affect the timer. To test: tap Start Workout, allow notifications, start music, lock the phone, and wait for the cues. Full-screen mode hides system overlays and keeps the display awake.
 ```
 
+## Release notes (1.1.0)
+
+```text
+What's new in 1.1.0:
+• One more round: after finishing a workout, start the rest timer and run one extra round.
+• New hard-wood warning clapper sound, with wider spacing between the double strikes.
+• Smaller install size thanks to compressed audio assets.
+```
+
 ## Release notes (1.0.0)
 
 ```text

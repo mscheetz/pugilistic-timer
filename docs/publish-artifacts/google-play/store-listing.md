@@ -90,6 +90,15 @@ The phone screenshots above meet Play's 16:9 / 9:16 320–3840 px requirement.
   No internet, location, camera, mic, photo, or media permissions.
 - **Privacy policy:** Required; use `../privacy-policy.html`.
 
+## Release notes (1.1.0)
+
+```text
+What's new in 1.1.0:
+• One more round: after finishing a workout, start the rest timer and run one extra round.
+• New hard-wood warning clapper sound, with wider spacing between the double strikes.
+• Smaller install size thanks to compressed audio assets.
+```
+
 ## Release notes (1.0.0)
 
 ```text
