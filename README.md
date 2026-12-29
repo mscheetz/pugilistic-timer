@@ -220,6 +220,11 @@ Point Gradle at your SDK (Android Studio does this automatically, or create
 ./gradlew assembleRelease              # minified, signed release APK
 ```
 
+Test + build Debug & Release artifacts:
+```bash
+./gradlew testDebugUnitTest assembleDebug assembleRelease --console=plain && ls -lh app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release.apk && cp app/build/outputs/apk/debug/app-debug.apk artifacts/pugilistic-timer-debug.apk && cp app/build/outputs/apk/release/app-release.apk artifacts/pugilistic-timer-release.apk && ls -lh artifacts/pugilistic-timer-*.apk
+```
+
 Install either build on a connected device or emulator:
 
 ```bash
