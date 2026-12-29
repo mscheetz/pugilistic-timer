@@ -10,7 +10,7 @@
   - `title.txt`
   - `short_description.txt` (62 characters)
   - `full_description.txt`
-  - `changelogs/1.txt`
+  - `changelogs/1.txt` (1.0.0) and `changelogs/3.txt` (1.1.0, Android versionCode 3)
   - `images/icon.png` — 512 × 512 app icon (opaque RGBA)
   - `images/featureGraphic.png` — 1024 × 500 feature graphic
   - `images/phoneScreenshots/` — seven 1648 × 2928 (9:16) screenshots from the
