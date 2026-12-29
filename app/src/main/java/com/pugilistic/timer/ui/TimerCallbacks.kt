@@ -11,6 +11,7 @@ interface TimerCallbacks {
     fun endWorkout()
     fun skipRest()
     fun startNow()
+    fun oneMoreRound()
 
     fun selectRoundPreset(seconds: Int)
     fun adjustRound(deltaSeconds: Int)

@@ -138,7 +138,7 @@ struct RootView: View {
 
     private var versionLabel: some View {
         let version = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
-            .flatMap { $0.isEmpty ? nil : $0 } ?? "1.0.0"
+            .flatMap { $0.isEmpty ? nil : $0 } ?? "1.1.0"
         return Text("Version \(version)")
             .font(.barlowSemiBold(11))
             .tracking(1.0)

@@ -141,11 +141,18 @@ struct TimerHeroView: View {
                 action: { store.startWorkout() }
             )
         } else if state.phase == .finished {
-            VStack(spacing: 4) {
+            VStack(spacing: 8) {
                 PrimaryActionButton(
                     text: "GO AGAIN",
                     systemImage: "arrow.clockwise",
                     action: { store.startWorkout() }
+                )
+                OutlinedActionButton(
+                    text: "ONE MORE ROUND",
+                    systemImage: "plus",
+                    horizontalPadding: 24,
+                    fullWidth: true,
+                    action: { store.oneMoreRound() }
                 )
                 Button(action: { store.endWorkout() }) {
                     Text("ADJUST SETTINGS")

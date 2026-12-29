@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -254,13 +255,41 @@ fun TimerHero(
                 isFinished -> {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         PrimaryActionButton(
                             text = "GO AGAIN",
                             icon = Icons.Rounded.Refresh,
                             onClick = onRequestStart,
                         )
+                        OutlinedButton(
+                            onClick = callbacks::oneMoreRound,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 58.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            border = BorderStroke(1.dp, colors.outlineVariant),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = colors.surfaceContainerHigh.copy(alpha = 0.6f),
+                                contentColor = colors.onSurface,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 24.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Spacer(Modifier.width(9.dp))
+                            Text(
+                                text = "ONE MORE ROUND",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.4.sp,
+                                ),
+                                maxLines = 1,
+                            )
+                        }
                         TextButton(
                             onClick = callbacks::endWorkout,
                             modifier = Modifier

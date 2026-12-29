@@ -10,7 +10,7 @@ import com.pugilistic.timer.R
 /** Shared strike cadence for sound cues and matching haptic feedback. */
 internal object CueTiming {
     const val BELL_GAP_MILLIS = 420L
-    const val CLAPPER_GAP_MILLIS = 125L
+    const val CLAPPER_GAP_MILLIS = 375L
 }
 
 /** Plays the bell and clapper cues. Implementations must be safe to call from the main thread. */
@@ -28,7 +28,7 @@ interface SoundPlayer {
 }
 
 /**
- * SoundPool-backed player for the short synthesised cues in `res/raw`.
+ * SoundPool-backed player for the audio cues in `res/raw`.
  *
  * Audio attributes intentionally use USAGE_MEDIA without requesting audio
  * focus: cues mix on top of whatever music or podcast the athlete is already

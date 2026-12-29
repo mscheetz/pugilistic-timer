@@ -39,11 +39,15 @@ color can be changed to any preset or custom color.
   loaded with a tap or deleted individually. Saving over an existing name and
   deleting a configuration both ask for confirmation. The most recently used
   configuration is restored automatically on launch.
-- **Sound cues** — synthesized bell and sharp hard-wood clapper that play alongside
+- **Sound cues** — synthesized bell and recorded hard-wood clapper that play alongside
   whatever music or podcast is already running. With Advanced settings on, any
   time value can be tapped to open a scrolling minutes/seconds picker.
 - **Pause / Resume** — available in the countdown, round, and rest phases, from
   the app or from the notification.
+- **One more round** — after a workout finishes, a **ONE MORE ROUND** button
+  starts the configured rest timer and then runs one extra round before
+  completing again (or starts the extra round immediately when rest is skipped
+  or set to `0:00`).
 - **Full-screen timer** — while a workout is active, the expand button in the
   hero card switches to an immersive full-screen timer (portrait or landscape)
   filled with the chosen accent color, with system bars hidden, the screen
@@ -173,13 +177,13 @@ app/src/main/java/com/pugilistic/timer/
     ├── SavedConfigsCard.kt     Saved timer list + save dialog
     └── PugilisticTheme.kt      Material 3 color schemes + typography
 app/src/main/res/
-├── raw/                        Synthesised bell.wav and clapper.wav
+├── raw/                        bell.ogg and clapper.ogg sound cues
 ├── font/                       Barlow Condensed (SIL OFL)
 └── drawable*/, mipmap-anydpi/  Glove + stopwatch launcher/header/notification icons
 docs/
 ├── PUBLISHING.md               Google Play, F-Droid, and Apple App Store guide
 └── requirements/               Original product specification
-scripts/generate_sounds.py      Reproducible stdlib-only sound synthesis
+scripts/generate_sounds.py      Reproducible bell synthesis + compressed encoding
 ios/
 ├── PugilisticTimer.xcodeproj/  Xcode project (checked in; open on macOS)
 ├── project.yml                 XcodeGen spec for regenerating the project
@@ -214,6 +218,11 @@ Point Gradle at your SDK (Android Studio does this automatically, or create
 ./gradlew testDebugUnitTest           # JVM + Robolectric tests
 ./gradlew lintDebug                    # Android lint
 ./gradlew assembleRelease              # minified, signed release APK
+```
+
+Test + build Debug & Release artifacts:
+```bash
+./gradlew testDebugUnitTest assembleDebug assembleRelease --console=plain && ls -lh app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release.apk && cp app/build/outputs/apk/debug/app-debug.apk artifacts/pugilistic-timer-debug.apk && cp app/build/outputs/apk/release/app-release.apk artifacts/pugilistic-timer-release.apk && ls -lh artifacts/pugilistic-timer-*.apk
 ```
 
 Install either build on a connected device or emulator:
@@ -459,12 +468,17 @@ Run them with `cd ios && swift test`.
 
 ## Assets and licenses
 
-`app/src/main/res/raw/bell.wav` and `clapper.wav` are original synthesized
-recordings. Regenerate them with:
+The bell cue is an original synthesized recording, and the clapper cue is the
+selected cleaned hard-wood clapper recording from `Wood2.m4a`. Android ships
+the cues as OGG Vorbis (`bell.ogg`, `clapper.ogg`); iOS ships them as AAC/M4A
+(`bell.m4a`, `clapper.m4a`, plus `silence.m4a` for the background audio
+keeper). Regenerate the synthesized bell (and iOS silence keeper) with:
 
 ```bash
 python3 scripts/generate_sounds.py
 ```
+
+The script requires `ffmpeg` and leaves the selected clapper assets in place.
 
 The UI uses Barlow Condensed, bundled under the SIL Open Font License; see
 `licenses/BarlowCondensed-OFL.txt`.

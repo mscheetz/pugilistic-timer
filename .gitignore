@@ -1,5 +1,6 @@
 *.iml
 .gradle/
+.kotlin/
 /local.properties
 /.idea/
 .DS_Store
@@ -19,3 +20,5 @@ ios/build/
 ios/DerivedData/
 **/xcuserdata/
 *.xcuserstate
+
+local-files/

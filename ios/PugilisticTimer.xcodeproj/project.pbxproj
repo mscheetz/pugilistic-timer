@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		1B01A9AAEF741F3E762FB0DC /* silence.wav in Resources */ = {isa = PBXBuildFile; fileRef = 332F13234FE5C6EA54027F7F /* silence.wav */; };
+		1B01A9AAEF741F3E762FB0DC /* silence.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 332F13234FE5C6EA54027F7F /* silence.m4a */; };
 		55D1D67DC0A97B175AAD86FD /* NotificationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F45E22542368E4B844CBDBFD /* NotificationController.swift */; };
 		5C47259EA2D27577F0F0527F /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9758BFD13AF4970EE88C5126 /* AppTheme.swift */; };
 		5FDDB25539E69ACF467C1CAD /* TopBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4039FDDD05DFF3FDB56FE533 /* TopBarView.swift */; };
@@ -19,9 +19,9 @@
 		86A43DF2DC593457823307AB /* TimerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFD922FF09E0B6B68506057F /* TimerStore.swift */; };
 		92F4B5F54569FDB8811948E8 /* TimerHeroView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E4BCA625E47D684F67A96F8 /* TimerHeroView.swift */; };
 		A3640E3B79FA40916C747163 /* AccentColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = F72395F1652BA68FC04F0A55 /* AccentColors.swift */; };
-		A51E9DCC213B7739C7350CE2 /* clapper.wav in Resources */ = {isa = PBXBuildFile; fileRef = D3FB2760F62979BE826B9589 /* clapper.wav */; };
+		A51E9DCC213B7739C7350CE2 /* clapper.m4a in Resources */ = {isa = PBXBuildFile; fileRef = D3FB2760F62979BE826B9589 /* clapper.m4a */; };
 		A6346872B35413B87376DF0B /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEB0A7C2C638230F13937CCD /* AppSettings.swift */; };
-		AE2BC3E09CFE1BD635EEC8B9 /* bell.wav in Resources */ = {isa = PBXBuildFile; fileRef = 071AD23B2506473038F150E9 /* bell.wav */; };
+		AE2BC3E09CFE1BD635EEC8B9 /* bell.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 071AD23B2506473038F150E9 /* bell.m4a */; };
 		AF20567515DFB676C6CB072E /* barlow_condensed_bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FD4DC5E6D14B8CF2E5A93CF4 /* barlow_condensed_bold.ttf */; };
 		C3E27A7454B71801819E885C /* AudioController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A247EBE9CE83C3BE11B9D70F /* AudioController.swift */; };
 		BB11CC22DD33EE44FF550012 /* SavedConfigsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB11CC22DD33EE44FF550011 /* SavedConfigsView.swift */; };
@@ -39,9 +39,9 @@
 
 /* Begin PBXFileReference section */
 		069520EF1027D2EAA478A773 /* TimerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerEngine.swift; sourceTree = "<group>"; };
-		071AD23B2506473038F150E9 /* bell.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = bell.wav; sourceTree = "<group>"; };
+		071AD23B2506473038F150E9 /* bell.m4a */ = {isa = PBXFileReference; lastKnownFileType = audio.m4a; path = bell.m4a; sourceTree = "<group>"; };
 		1D4099C69B4CDB0CCFC79E67 /* TimeFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeFormat.swift; sourceTree = "<group>"; };
-		332F13234FE5C6EA54027F7F /* silence.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = silence.wav; sourceTree = "<group>"; };
+		332F13234FE5C6EA54027F7F /* silence.m4a */ = {isa = PBXFileReference; lastKnownFileType = audio.m4a; path = silence.m4a; sourceTree = "<group>"; };
 		35F4B11F5A33511385E4CB9A /* barlow_condensed_extrabold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = barlow_condensed_extrabold.ttf; sourceTree = "<group>"; };
 		3BE3FD628D7001A8B8C2ED77 /* TimerCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerCopy.swift; sourceTree = "<group>"; };
 		4039FDDD05DFF3FDB56FE533 /* TopBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopBarView.swift; sourceTree = "<group>"; };
@@ -61,7 +61,7 @@
 		B6519C1D8A29D52485900CD2 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		B78AA36CD3C6B27ED7230695 /* AccentColorOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccentColorOverlay.swift; sourceTree = "<group>"; };
 		BDD98A71A0FD3A08930372D9 /* barlow_condensed_semibold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = barlow_condensed_semibold.ttf; sourceTree = "<group>"; };
-		D3FB2760F62979BE826B9589 /* clapper.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = clapper.wav; sourceTree = "<group>"; };
+		D3FB2760F62979BE826B9589 /* clapper.m4a */ = {isa = PBXFileReference; lastKnownFileType = audio.m4a; path = clapper.m4a; sourceTree = "<group>"; };
 		EFD922FF09E0B6B68506057F /* TimerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerStore.swift; sourceTree = "<group>"; };
 		F45E22542368E4B844CBDBFD /* NotificationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationController.swift; sourceTree = "<group>"; };
 		F72395F1652BA68FC04F0A55 /* AccentColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccentColors.swift; sourceTree = "<group>"; };
@@ -186,9 +186,9 @@
 		FED4E95FDCBDE78A6FED6E29 /* Sounds */ = {
 			isa = PBXGroup;
 			children = (
-				071AD23B2506473038F150E9 /* bell.wav */,
-				D3FB2760F62979BE826B9589 /* clapper.wav */,
-				332F13234FE5C6EA54027F7F /* silence.wav */,
+				071AD23B2506473038F150E9 /* bell.m4a */,
+				D3FB2760F62979BE826B9589 /* clapper.m4a */,
+				332F13234FE5C6EA54027F7F /* silence.m4a */,
 			);
 			path = Sounds;
 			sourceTree = "<group>";
@@ -257,9 +257,9 @@
 				EAF09FF01C43BBE7A6E8060B /* barlow_condensed_extrabold.ttf in Resources */,
 				EBDB699B14A44B2303AC6C45 /* barlow_condensed_medium.ttf in Resources */,
 				D36AF8EABA7F1D7BF6C6F47C /* barlow_condensed_semibold.ttf in Resources */,
-				AE2BC3E09CFE1BD635EEC8B9 /* bell.wav in Resources */,
-				A51E9DCC213B7739C7350CE2 /* clapper.wav in Resources */,
-				1B01A9AAEF741F3E762FB0DC /* silence.wav in Resources */,
+				AE2BC3E09CFE1BD635EEC8B9 /* bell.m4a in Resources */,
+				A51E9DCC213B7739C7350CE2 /* clapper.m4a in Resources */,
+				1B01A9AAEF741F3E762FB0DC /* silence.m4a in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -301,12 +301,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = PugilisticTimer/Resources/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.pugilistic.timer;
 				PRODUCT_NAME = PugilisticTimer;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -340,12 +340,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = PugilisticTimer/Resources/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.pugilistic.timer;
 				PRODUCT_NAME = PugilisticTimer;
 				SWIFT_COMPILATION_MODE = wholemodule;

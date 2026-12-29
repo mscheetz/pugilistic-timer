@@ -282,6 +282,31 @@ public final class WorkoutTimer {
         beginRound(snapshot.round + 1, startsAtMillis: now)
     }
 
+    /// Extends a finished workout by one round. The rest timer runs first using
+    /// the configured break length, then the extra round starts and finishes
+    /// normally. When rest is skipped or zero, the extra round starts immediately.
+    public func oneMoreRound(now: Int64) {
+        guard snapshot.phase == .finished else { return }
+
+        var extendedConfig = snapshot.config
+        extendedConfig.rounds = snapshot.round + 1
+        extendedConfig = extendedConfig.sanitized()
+        snapshot.config = extendedConfig
+        onCue(.bell(strikes: 3))
+
+        let breakSeconds = extendedConfig.breakSeconds
+        if !extendedConfig.skipRest && breakSeconds > 0 {
+            enterPhase(
+                phase: .rest,
+                round: snapshot.round,
+                durationMillis: Int64(breakSeconds) * 1000,
+                startsAtMillis: now
+            )
+        } else {
+            beginRound(snapshot.round + 1, startsAtMillis: now)
+        }
+    }
+
     /// Stops the workout and returns to idle. When `config` is omitted the last
     /// used configuration is kept so the UI still has a sensible summary.
     public func reset(config: WorkoutConfig? = nil) {

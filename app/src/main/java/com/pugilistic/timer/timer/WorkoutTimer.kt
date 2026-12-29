@@ -245,6 +245,33 @@ class WorkoutTimer(
     }
 
     /**
+     * Extends a finished workout by one round. The rest timer runs first using
+     * the configured break length, then the extra round starts and finishes
+     * normally. When rest is skipped or zero, the extra round starts immediately.
+     */
+    fun oneMoreRound(now: Long) {
+        if (snapshot.phase != TimerPhase.FINISHED) return
+
+        val extendedConfig = snapshot.config
+            .copy(rounds = snapshot.round + 1)
+            .sanitized()
+        snapshot = snapshot.copy(config = extendedConfig)
+        onCue.emit(SoundCue.Bell(strikes = 3))
+
+        val breakSeconds = extendedConfig.breakSeconds
+        if (!extendedConfig.skipRest && breakSeconds > 0) {
+            enterPhase(
+                phase = TimerPhase.BREAK,
+                round = snapshot.round,
+                durationMillis = breakSeconds * 1000L,
+                startsAtMillis = now,
+            )
+        } else {
+            beginRound(round = snapshot.round + 1, startsAtMillis = now)
+        }
+    }
+
+    /**
      * Stops the workout and returns to idle. When [config] is omitted the last
      * used configuration is kept so the UI still has a sensible summary.
      */

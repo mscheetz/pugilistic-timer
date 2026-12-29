@@ -93,6 +93,13 @@ final class TimerStore: ObservableObject {
         publish()
     }
 
+    func oneMoreRound() {
+        guard timer.snapshot.phase == .finished else { return }
+        audio.silence()
+        timer.oneMoreRound(now: nowMillis())
+        publish()
+    }
+
     func togglePause() {
         if snapshot.isPaused {
             resumeWorkout()
