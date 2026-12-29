@@ -10,7 +10,7 @@ import com.pugilistic.timer.R
 /** Shared strike cadence for sound cues and matching haptic feedback. */
 internal object CueTiming {
     const val BELL_GAP_MILLIS = 420L
-    const val CLAPPER_GAP_MILLIS = 125L
+    const val CLAPPER_GAP_MILLIS = 375L
 }
 
 /** Plays the bell and clapper cues. Implementations must be safe to call from the main thread. */

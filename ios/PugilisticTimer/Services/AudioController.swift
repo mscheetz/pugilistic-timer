@@ -14,7 +14,7 @@ final class AudioController {
     var vibrationEnabled = false
 
     private let bellGap: TimeInterval = 0.42
-    private let clapperGap: TimeInterval = 0.125
+    private let clapperGap: TimeInterval = 0.375
 
     private let bellData: Data?
     private let clapperData: Data?
