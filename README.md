@@ -11,6 +11,26 @@ timer is idle. While a workout is active it can expand into a distraction-free
 full-screen timer with Pause, End, and Restore size controls, and the red accent
 color can be changed to any preset or custom color.
 
+<p align="center">
+  <img src="docs/publish-artifacts/google-play/feature-graphic-1024x500.png" alt="Pugilistic Timer — a focused boxing round timer" width="720">
+</p>
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/publish-artifacts/google-play/screenshots/phone/01-idle-light.png" alt="Idle screen with default settings, light theme" width="210"><br><sub>Idle screen — light theme</sub></td>
+    <td align="center"><img src="docs/publish-artifacts/google-play/screenshots/phone/02-active-round-dark.png" alt="Active round 2 of 5, dark theme" width="210"><br><sub>Active round — dark theme</sub></td>
+    <td align="center"><img src="docs/publish-artifacts/google-play/screenshots/phone/03-fullscreen-red.png" alt="Full-screen timer with default red accent" width="210"><br><sub>Full-screen timer</sub></td>
+    <td align="center"><img src="docs/publish-artifacts/google-play/screenshots/phone/04-fullscreen-custom-accent.png" alt="Full-screen timer with custom blue accent" width="210"><br><sub>Full-screen — custom accent</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/publish-artifacts/google-play/screenshots/phone/05-accent-color-picker.png" alt="Accent color picker with presets and custom HSV picker" width="210"><br><sub>Accent color picker</sub></td>
+    <td align="center"><img src="docs/publish-artifacts/google-play/screenshots/phone/06-saved-configs.png" alt="Saved timer configurations for Jump Roping, Heavy Bag, and Grappling" width="210"><br><sub>Saved configurations</sub></td>
+    <td align="center"><img src="docs/publish-artifacts/google-play/screenshots/phone/07-advanced-settings.png" alt="Advanced settings with interval warnings and whole-number entry" width="210"><br><sub>Advanced settings</sub></td>
+  </tr>
+</table>
+
 ## Features
 
 - **Round timer** — defaults to `3:00` with a `3:00` / `5:00` preset pair and
